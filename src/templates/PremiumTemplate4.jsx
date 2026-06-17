@@ -1,9 +1,15 @@
 const PremiumTemplate4 = ({ data }) => {
+  // Premium customization (optional): accent color + font. Defaults preserve the original look.
+  const c = data.customization || {};
+  const rootStyle = c.fontFamily ? { fontFamily: c.fontFamily } : undefined;
+  const accentText = c.accentColor ? { color: c.accentColor } : undefined;
+  const accentBorder = c.accentColor ? { borderColor: c.accentColor } : undefined;
+
   return (
-    <div className="bg-white p-12 font-serif">
+    <div className="bg-white p-12 font-serif" style={rootStyle}>
       {/* Academic Header */}
-      <div className="text-center border-b-4 border-double border-indigo-800 pb-8 mb-8">
-        <h1 className="text-5xl font-bold text-indigo-900 mb-4">
+      <div className="text-center border-b-4 border-double border-indigo-800 pb-8 mb-8" style={accentBorder}>
+        <h1 className="text-5xl font-bold text-indigo-900 mb-4" style={accentText}>
           {data.personalInfo.fullName || 'Your Name'}
         </h1>
         <div className="flex justify-center flex-wrap gap-4 text-sm text-gray-700">
@@ -16,7 +22,7 @@ const PremiumTemplate4 = ({ data }) => {
       {/* Research Interests / Summary */}
       {data.personalInfo.summary && (
         <div className="mb-8">
-          <h2 className="text-2xl font-bold text-indigo-900 mb-4 uppercase tracking-wide">
+          <h2 className="text-2xl font-bold text-indigo-900 mb-4 uppercase tracking-wide" style={accentText}>
             Research Interests
           </h2>
           <p className="text-gray-700 leading-relaxed text-justify">
@@ -28,7 +34,7 @@ const PremiumTemplate4 = ({ data }) => {
       {/* Education */}
       {data.education && data.education.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-2xl font-bold text-indigo-900 mb-4 uppercase tracking-wide">
+          <h2 className="text-2xl font-bold text-indigo-900 mb-4 uppercase tracking-wide" style={accentText}>
             Education
           </h2>
           {data.education.map((edu, index) => (
@@ -51,7 +57,7 @@ const PremiumTemplate4 = ({ data }) => {
       {/* Academic Experience */}
       {data.experience && data.experience.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-2xl font-bold text-indigo-900 mb-4 uppercase tracking-wide">
+          <h2 className="text-2xl font-bold text-indigo-900 mb-4 uppercase tracking-wide" style={accentText}>
             Academic Experience
           </h2>
           {data.experience.map((exp, index) => (
@@ -74,7 +80,7 @@ const PremiumTemplate4 = ({ data }) => {
       {/* Publications / Projects */}
       {data.projects && data.projects.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-2xl font-bold text-indigo-900 mb-4 uppercase tracking-wide">
+          <h2 className="text-2xl font-bold text-indigo-900 mb-4 uppercase tracking-wide" style={accentText}>
             Publications & Research
           </h2>
           {data.projects.map((project, index) => (
@@ -94,7 +100,7 @@ const PremiumTemplate4 = ({ data }) => {
       {/* Certifications / Awards */}
       {data.certifications && data.certifications.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-2xl font-bold text-indigo-900 mb-4 uppercase tracking-wide">
+          <h2 className="text-2xl font-bold text-indigo-900 mb-4 uppercase tracking-wide" style={accentText}>
             Certifications & Awards
           </h2>
           {data.certifications.map((cert, index) => (
@@ -113,7 +119,7 @@ const PremiumTemplate4 = ({ data }) => {
       {/* Skills / Expertise */}
       {data.skills && data.skills.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-2xl font-bold text-indigo-900 mb-4 uppercase tracking-wide">
+          <h2 className="text-2xl font-bold text-indigo-900 mb-4 uppercase tracking-wide" style={accentText}>
             Areas of Expertise
           </h2>
           <div className="pl-6 border-l-4 border-indigo-300 space-y-1">
@@ -130,7 +136,7 @@ const PremiumTemplate4 = ({ data }) => {
       {/* Languages */}
       {data.languages && data.languages.length > 0 && (
         <div>
-          <h2 className="text-2xl font-bold text-indigo-900 mb-4 uppercase tracking-wide">
+          <h2 className="text-2xl font-bold text-indigo-900 mb-4 uppercase tracking-wide" style={accentText}>
             Languages
           </h2>
           <div className="pl-6 border-l-4 border-indigo-300">

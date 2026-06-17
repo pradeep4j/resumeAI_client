@@ -1,9 +1,15 @@
 const PremiumTemplate2 = ({ data }) => {
+  // Premium customization (optional): accent color + font. Defaults preserve the original look.
+  const c = data.customization || {};
+  const rootStyle = c.fontFamily ? { fontFamily: c.fontFamily } : undefined;
+  const accentText = c.accentColor ? { color: c.accentColor } : undefined;
+  const accentBorder = c.accentColor ? { borderColor: c.accentColor } : undefined;
+
   return (
-    <div className="bg-gray-900 text-white p-12 font-mono">
+    <div className="bg-gray-900 text-white p-12 font-mono" style={rootStyle}>
       {/* Header */}
-      <div className="border-l-4 border-green-500 pl-6 mb-8">
-        <h1 className="text-5xl font-bold mb-2 text-green-400">
+      <div className="border-l-4 border-green-500 pl-6 mb-8" style={accentBorder}>
+        <h1 className="text-5xl font-bold mb-2 text-green-400" style={accentText}>
           {data.personalInfo.fullName || 'Your Name'}
         </h1>
         <div className="flex flex-wrap gap-4 text-sm text-gray-400">
@@ -16,7 +22,7 @@ const PremiumTemplate2 = ({ data }) => {
       {/* Summary */}
       {data.personalInfo.summary && (
         <div className="mb-8 bg-gray-800 p-6 rounded-lg border-l-4 border-cyan-500">
-          <h2 className="text-xl font-bold text-cyan-400 mb-3">
+          <h2 className="text-xl font-bold text-cyan-400 mb-3" style={accentText}>
             $ cat about.txt
           </h2>
           <p className="text-gray-300 leading-relaxed font-sans">{data.personalInfo.summary}</p>
@@ -26,7 +32,7 @@ const PremiumTemplate2 = ({ data }) => {
       {/* Skills */}
       {data.skills && data.skills.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-xl font-bold text-cyan-400 mb-4 flex items-center gap-2">
+          <h2 className="text-xl font-bold text-cyan-400 mb-4 flex items-center gap-2" style={accentText}>
             $ ls skills/
           </h2>
           <div className="grid grid-cols-2 gap-3">
@@ -44,7 +50,7 @@ const PremiumTemplate2 = ({ data }) => {
       {/* Experience */}
       {data.experience && data.experience.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-xl font-bold text-cyan-400 mb-4">
+          <h2 className="text-xl font-bold text-cyan-400 mb-4" style={accentText}>
             $ cat experience.log
           </h2>
           {data.experience.map((exp, index) => (
@@ -69,7 +75,7 @@ const PremiumTemplate2 = ({ data }) => {
       {/* Projects */}
       {data.projects && data.projects.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-xl font-bold text-cyan-400 mb-4">
+          <h2 className="text-xl font-bold text-cyan-400 mb-4" style={accentText}>
             $ git log --projects
           </h2>
           {data.projects.map((project, index) => (
@@ -98,7 +104,7 @@ const PremiumTemplate2 = ({ data }) => {
       {/* Education */}
       {data.education && data.education.length > 0 && (
         <div>
-          <h2 className="text-xl font-bold text-cyan-400 mb-4">
+          <h2 className="text-xl font-bold text-cyan-400 mb-4" style={accentText}>
             $ cat education.md
           </h2>
           {data.education.map((edu, index) => (

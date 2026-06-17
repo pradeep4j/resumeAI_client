@@ -1,8 +1,13 @@
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Sparkles, Zap, FileText, Download, Palette, Shield } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 const Home = () => {
+  const { user } = useAuth();
+  // Logged-in users start the create flow; logged-out users sign up first.
+  const startTo = user ? '/templates' : '/register';
+
   return (
     <div className="min-h-screen overflow-hidden">
       {/* Hero Section */}
@@ -48,7 +53,7 @@ const Home = () => {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link to="/register">
+              <Link to={startTo}>
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}

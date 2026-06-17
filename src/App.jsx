@@ -9,6 +9,10 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Editor from './pages/Editor';
 import Templates from './pages/Templates';
+import CareerMemory from './pages/CareerMemory';
+import Applications from './pages/Applications';
+import InterviewPrep from './pages/InterviewPrep';
+import PublicResume from './pages/PublicResume';
 
 const PrivateRoute = ({ children }) => {
   const { user } = useAuth();
@@ -27,11 +31,36 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/templates" element={<Templates />} />
+            <Route path="/r/:slug" element={<PublicResume />} />
             <Route
               path="/dashboard"
               element={
                 <PrivateRoute>
                   <Dashboard />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/career-memory"
+              element={
+                <PrivateRoute>
+                  <CareerMemory />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/applications"
+              element={
+                <PrivateRoute>
+                  <Applications />
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/interview-prep"
+              element={
+                <PrivateRoute>
+                  <InterviewPrep />
                 </PrivateRoute>
               }
             />

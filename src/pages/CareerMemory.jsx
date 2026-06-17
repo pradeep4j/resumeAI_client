@@ -1,0 +1,394 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Save, Plus, Trash2, Brain, FileDown } from 'lucide-react';
+import api from '../utils/api';
+import toast from 'react-hot-toast';
+
+const BLANK = {
+  experiences: { company: '', position: '', location: '', startDate: '', endDate: '', current: false, description: '', highlights: [] },
+  education: { institution: '', degree: '', field: '', location: '', startDate: '', endDate: '', gpa: '' },
+  skills: { category: '', items: [] },
+  projects: { name: '', description: '', technologies: [], link: '', highlights: [] },
+  certifications: { name: '', issuer: '', date: '', credentialId: '' },
+  languages: { language: '', proficiency: '' },
+  achievements: { title: '', detail: '', metric: '', date: '', tags: [] },
+};
+
+const EMPTY_MEMORY = {
+  headline: '',
+  summary: '',
+  contact: { fullName: '', email: '', phone: '', location: '', website: '', linkedin: '', github: '' },
+  experiences: [],
+  education: [],
+  skills: [],
+  projects: [],
+  certifications: [],
+  languages: [],
+  achievements: [],
+};
+
+const inputClass =
+  'w-full px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 input-surface';
+
+const Field = ({ label, ...props }) => (
+  <div>
+    {label && <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{label}</label>}
+    <input className={inputClass} {...props} />
+  </div>
+);
+
+const SectionHeader = ({ title, hint, onAdd }) => (
+  <div className="flex items-center justify-between mb-3">
+    <div>
+      <h3 className="text-xl font-bold">{title}</h3>
+      {hint && <p className="text-xs text-gray-500 dark:text-gray-400">{hint}</p>}
+    </div>
+    {onAdd && (
+      <button
+        onClick={onAdd}
+        className="px-3 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-sm font-medium flex items-center gap-1 transition-colors"
+      >
+        <Plus className="w-4 h-4" /> Add
+      </button>
+    )}
+  </div>
+);
+
+const RemoveButton = ({ onClick }) => (
+  <button onClick={onClick} className="text-red-600 dark:text-red-400 text-sm font-medium flex items-center gap-1 mt-1">
+    <Trash2 className="w-4 h-4" /> Remove
+  </button>
+);
+
+const Card = ({ children }) => (
+  <div className="mb-4 p-4 bg-white/50 dark:bg-white/5 border border-white/40 dark:border-white/10 rounded-xl space-y-2">{children}</div>
+);
+
+const CareerMemory = () => {
+  const navigate = useNavigate();
+  const [memory, setMemory] = useState(EMPTY_MEMORY);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [templateId, setTemplateId] = useState('modern');
+
+  useEffect(() => {
+    fetchMemory();
+  }, []);
+
+  const fetchMemory = async () => {
+    try {
+      const { data } = await api.get('/api/career-memory');
+      // Merge into the empty shape so all sections/fields exist even on a fresh record.
+      setMemory({
+        ...EMPTY_MEMORY,
+        ...data,
+        contact: { ...EMPTY_MEMORY.contact, ...(data.contact || {}) },
+      });
+    } catch (error) {
+      toast.error('Failed to load career memory');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateTop = (field, value) => setMemory((m) => ({ ...m, [field]: value }));
+  const updateContact = (field, value) =>
+    setMemory((m) => ({ ...m, contact: { ...m.contact, [field]: value } }));
+
+  const addItem = (section) =>
+    setMemory((m) => ({ ...m, [section]: [...m[section], { ...BLANK[section] }] }));
+  const updateItem = (section, index, field, value) =>
+    setMemory((m) => ({
+      ...m,
+      [section]: m[section].map((it, i) => (i === index ? { ...it, [field]: value } : it)),
+    }));
+  const removeItem = (section, index) =>
+    setMemory((m) => ({ ...m, [section]: m[section].filter((_, i) => i !== index) }));
+
+  // comma-separated string arrays (skills.items, technologies, tags)
+  const updateListField = (section, index, field, raw) =>
+    updateItem(section, index, field, raw.split(',').map((s) => s.trim()));
+  // newline-separated string arrays (highlights — one bullet per line)
+  const updateLinesField = (section, index, field, raw) =>
+    updateItem(section, index, field, raw.split('\n'));
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const { data } = await api.put('/api/career-memory', memory);
+      setMemory({ ...EMPTY_MEMORY, ...data, contact: { ...EMPTY_MEMORY.contact, ...(data.contact || {}) } });
+      toast.success('Career memory saved');
+    } catch (error) {
+      toast.error('Failed to save career memory');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const generateResume = async () => {
+    setGenerating(true);
+    try {
+      await api.put('/api/career-memory', memory); // persist latest before generating
+      const { data } = await api.post('/api/career-memory/generate-resume', { templateId });
+      toast.success('Resume generated from your career memory');
+      navigate(`/editor/${data._id}`);
+    } catch (error) {
+      toast.error('Failed to generate resume');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-teal-600 dark:border-teal-400"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen pt-28 px-6 pb-20">
+      <div className="max-w-4xl mx-auto">
+        {/* Header */}
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="p-2 bg-teal-600 rounded-xl">
+              <Brain className="w-6 h-6 text-white" />
+            </div>
+            <h1 className="text-4xl font-bold gradient-text">Career Memory</h1>
+          </div>
+          <p className="text-gray-600 dark:text-gray-300">
+            Your living career fact base. Keep it up to date, then generate tailored resumes
+            from it anytime. Everything stays truthful — resumes are built from what you record here.
+          </p>
+        </motion.div>
+
+        {/* Toolbar */}
+        <div className="glass-effect p-4 rounded-2xl mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <label className="text-sm text-gray-600 dark:text-gray-300">Template</label>
+            <select
+              value={templateId}
+              onChange={(e) => setTemplateId(e.target.value)}
+              className="px-3 py-2 rounded-lg input-surface focus:outline-none focus:ring-2 focus:ring-teal-500"
+            >
+              <option value="modern">Modern</option>
+              <option value="professional">Professional</option>
+              <option value="creative">Creative</option>
+            </select>
+          </div>
+          <div className="flex items-center gap-3">
+            <motion.button
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.96 }}
+              onClick={save}
+              disabled={saving}
+              className="px-4 py-2 glass-effect rounded-xl font-medium flex items-center gap-2 disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" /> {saving ? 'Saving…' : 'Save'}
+            </motion.button>
+            <motion.button
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.96 }}
+              onClick={generateResume}
+              disabled={generating}
+              className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-medium flex items-center gap-2 disabled:opacity-50 transition-colors"
+            >
+              <FileDown className="w-4 h-4" /> {generating ? 'Generating…' : 'Generate Resume'}
+            </motion.button>
+          </div>
+        </div>
+
+        {/* Form */}
+        <div className="glass-effect p-6 rounded-3xl space-y-8">
+          {/* Profile */}
+          <section>
+            <h3 className="text-xl font-bold mb-3">Profile</h3>
+            <div className="space-y-3">
+              <Field
+                placeholder="Headline (e.g. Senior Backend Engineer)"
+                value={memory.headline}
+                onChange={(e) => updateTop('headline', e.target.value)}
+              />
+              <textarea
+                placeholder="Career summary / about you"
+                value={memory.summary}
+                onChange={(e) => updateTop('summary', e.target.value)}
+                className={`${inputClass} min-h-[90px]`}
+              />
+            </div>
+          </section>
+
+          {/* Contact */}
+          <section>
+            <h3 className="text-xl font-bold mb-3">Contact</h3>
+            <div className="grid gap-3">
+              <Field placeholder="Full Name" value={memory.contact.fullName} onChange={(e) => updateContact('fullName', e.target.value)} />
+              <div className="grid grid-cols-2 gap-3">
+                <Field type="email" placeholder="Email" value={memory.contact.email} onChange={(e) => updateContact('email', e.target.value)} />
+                <Field placeholder="Phone" value={memory.contact.phone} onChange={(e) => updateContact('phone', e.target.value)} />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field placeholder="Location" value={memory.contact.location} onChange={(e) => updateContact('location', e.target.value)} />
+                <Field placeholder="Website" value={memory.contact.website} onChange={(e) => updateContact('website', e.target.value)} />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field placeholder="LinkedIn" value={memory.contact.linkedin} onChange={(e) => updateContact('linkedin', e.target.value)} />
+                <Field placeholder="GitHub" value={memory.contact.github} onChange={(e) => updateContact('github', e.target.value)} />
+              </div>
+            </div>
+          </section>
+
+          {/* Achievements — the brag bank */}
+          <section>
+            <SectionHeader
+              title="Achievements"
+              hint="Your brag bank: measurable wins you can reuse in any resume."
+              onAdd={() => addItem('achievements')}
+            />
+            {memory.achievements.map((a, index) => (
+              <Card key={index}>
+                <Field placeholder="Title (e.g. Cut API latency)" value={a.title} onChange={(e) => updateItem('achievements', index, 'title', e.target.value)} />
+                <textarea
+                  placeholder="Detail — what you did and the context"
+                  value={a.detail}
+                  onChange={(e) => updateItem('achievements', index, 'detail', e.target.value)}
+                  className={`${inputClass} min-h-[60px]`}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <Field placeholder="Metric (e.g. -40% p95)" value={a.metric} onChange={(e) => updateItem('achievements', index, 'metric', e.target.value)} />
+                  <Field placeholder="Date" value={a.date} onChange={(e) => updateItem('achievements', index, 'date', e.target.value)} />
+                </div>
+                <Field placeholder="Tags (comma separated)" value={(a.tags || []).join(', ')} onChange={(e) => updateListField('achievements', index, 'tags', e.target.value)} />
+                <RemoveButton onClick={() => removeItem('achievements', index)} />
+              </Card>
+            ))}
+          </section>
+
+          {/* Experience */}
+          <section>
+            <SectionHeader title="Experience" onAdd={() => addItem('experiences')} />
+            {memory.experiences.map((exp, index) => (
+              <Card key={index}>
+                <div className="grid grid-cols-2 gap-2">
+                  <Field placeholder="Company" value={exp.company} onChange={(e) => updateItem('experiences', index, 'company', e.target.value)} />
+                  <Field placeholder="Position" value={exp.position} onChange={(e) => updateItem('experiences', index, 'position', e.target.value)} />
+                </div>
+                <Field placeholder="Location" value={exp.location} onChange={(e) => updateItem('experiences', index, 'location', e.target.value)} />
+                <div className="grid grid-cols-2 gap-2">
+                  <Field placeholder="Start Date" value={exp.startDate} onChange={(e) => updateItem('experiences', index, 'startDate', e.target.value)} />
+                  <Field placeholder="End Date" value={exp.endDate} disabled={exp.current} onChange={(e) => updateItem('experiences', index, 'endDate', e.target.value)} />
+                </div>
+                <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+                  <input type="checkbox" checked={!!exp.current} onChange={(e) => updateItem('experiences', index, 'current', e.target.checked)} />
+                  I currently work here
+                </label>
+                <textarea
+                  placeholder="Description"
+                  value={exp.description}
+                  onChange={(e) => updateItem('experiences', index, 'description', e.target.value)}
+                  className={`${inputClass} min-h-[60px]`}
+                />
+                <textarea
+                  placeholder="Highlights — one bullet per line"
+                  value={(exp.highlights || []).join('\n')}
+                  onChange={(e) => updateLinesField('experiences', index, 'highlights', e.target.value)}
+                  className={`${inputClass} min-h-[60px]`}
+                />
+                <RemoveButton onClick={() => removeItem('experiences', index)} />
+              </Card>
+            ))}
+          </section>
+
+          {/* Education */}
+          <section>
+            <SectionHeader title="Education" onAdd={() => addItem('education')} />
+            {memory.education.map((edu, index) => (
+              <Card key={index}>
+                <Field placeholder="Institution" value={edu.institution} onChange={(e) => updateItem('education', index, 'institution', e.target.value)} />
+                <div className="grid grid-cols-2 gap-2">
+                  <Field placeholder="Degree" value={edu.degree} onChange={(e) => updateItem('education', index, 'degree', e.target.value)} />
+                  <Field placeholder="Field" value={edu.field} onChange={(e) => updateItem('education', index, 'field', e.target.value)} />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <Field placeholder="Start" value={edu.startDate} onChange={(e) => updateItem('education', index, 'startDate', e.target.value)} />
+                  <Field placeholder="End" value={edu.endDate} onChange={(e) => updateItem('education', index, 'endDate', e.target.value)} />
+                  <Field placeholder="GPA" value={edu.gpa} onChange={(e) => updateItem('education', index, 'gpa', e.target.value)} />
+                </div>
+                <RemoveButton onClick={() => removeItem('education', index)} />
+              </Card>
+            ))}
+          </section>
+
+          {/* Skills */}
+          <section>
+            <SectionHeader title="Skills" onAdd={() => addItem('skills')} />
+            {memory.skills.map((skill, index) => (
+              <Card key={index}>
+                <Field placeholder="Category (e.g. Languages)" value={skill.category} onChange={(e) => updateItem('skills', index, 'category', e.target.value)} />
+                <Field placeholder="Skills (comma separated)" value={(skill.items || []).join(', ')} onChange={(e) => updateListField('skills', index, 'items', e.target.value)} />
+                <RemoveButton onClick={() => removeItem('skills', index)} />
+              </Card>
+            ))}
+          </section>
+
+          {/* Projects */}
+          <section>
+            <SectionHeader title="Projects" onAdd={() => addItem('projects')} />
+            {memory.projects.map((project, index) => (
+              <Card key={index}>
+                <Field placeholder="Project Name" value={project.name} onChange={(e) => updateItem('projects', index, 'name', e.target.value)} />
+                <textarea
+                  placeholder="Description"
+                  value={project.description}
+                  onChange={(e) => updateItem('projects', index, 'description', e.target.value)}
+                  className={`${inputClass} min-h-[60px]`}
+                />
+                <Field placeholder="Technologies (comma separated)" value={(project.technologies || []).join(', ')} onChange={(e) => updateListField('projects', index, 'technologies', e.target.value)} />
+                <Field placeholder="Link" value={project.link} onChange={(e) => updateItem('projects', index, 'link', e.target.value)} />
+                <RemoveButton onClick={() => removeItem('projects', index)} />
+              </Card>
+            ))}
+          </section>
+
+          {/* Certifications */}
+          <section>
+            <SectionHeader title="Certifications" onAdd={() => addItem('certifications')} />
+            {memory.certifications.map((cert, index) => (
+              <Card key={index}>
+                <div className="grid grid-cols-2 gap-2">
+                  <Field placeholder="Name" value={cert.name} onChange={(e) => updateItem('certifications', index, 'name', e.target.value)} />
+                  <Field placeholder="Issuer" value={cert.issuer} onChange={(e) => updateItem('certifications', index, 'issuer', e.target.value)} />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Field placeholder="Date" value={cert.date} onChange={(e) => updateItem('certifications', index, 'date', e.target.value)} />
+                  <Field placeholder="Credential ID" value={cert.credentialId} onChange={(e) => updateItem('certifications', index, 'credentialId', e.target.value)} />
+                </div>
+                <RemoveButton onClick={() => removeItem('certifications', index)} />
+              </Card>
+            ))}
+          </section>
+
+          {/* Languages */}
+          <section>
+            <SectionHeader title="Languages" onAdd={() => addItem('languages')} />
+            {memory.languages.map((lang, index) => (
+              <Card key={index}>
+                <div className="grid grid-cols-2 gap-2">
+                  <Field placeholder="Language" value={lang.language} onChange={(e) => updateItem('languages', index, 'language', e.target.value)} />
+                  <Field placeholder="Proficiency" value={lang.proficiency} onChange={(e) => updateItem('languages', index, 'proficiency', e.target.value)} />
+                </div>
+                <RemoveButton onClick={() => removeItem('languages', index)} />
+              </Card>
+            ))}
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default CareerMemory;

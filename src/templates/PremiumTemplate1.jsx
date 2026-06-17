@@ -1,8 +1,14 @@
 const PremiumTemplate1 = ({ data }) => {
+  // Premium customization (optional): accent color + font. Defaults preserve the original look.
+  const c = data.customization || {};
+  const rootStyle = c.fontFamily ? { fontFamily: c.fontFamily } : undefined;
+  const accentHeading = c.accentColor ? { color: c.accentColor, borderColor: c.accentColor } : undefined;
+  const accentSurface = c.accentColor ? { background: c.accentColor } : undefined;
+
   return (
-    <div className="bg-white flex min-h-full">
+    <div className="bg-white flex min-h-full" style={rootStyle}>
       {/* Sidebar */}
-      <div className="w-1/3 bg-gradient-to-b from-amber-900 to-orange-900 text-white p-8">
+      <div className="w-1/3 bg-gradient-to-b from-amber-900 to-orange-900 text-white p-8" style={accentSurface}>
         <div className="mb-8">
           <div className="w-32 h-32 bg-white/20 rounded-full mx-auto mb-4 flex items-center justify-center text-6xl font-bold">
             {data.personalInfo.fullName?.[0] || 'Y'}
@@ -63,7 +69,7 @@ const PremiumTemplate1 = ({ data }) => {
         {/* Professional Summary */}
         {data.personalInfo.summary && (
           <div className="mb-8">
-            <h2 className="text-2xl font-bold text-amber-900 mb-4 border-b-2 border-amber-900 pb-2">
+            <h2 className="text-2xl font-bold text-amber-900 mb-4 border-b-2 border-amber-900 pb-2" style={accentHeading}>
               EXECUTIVE SUMMARY
             </h2>
             <p className="text-gray-700 leading-relaxed">{data.personalInfo.summary}</p>
@@ -73,7 +79,7 @@ const PremiumTemplate1 = ({ data }) => {
         {/* Experience */}
         {data.experience && data.experience.length > 0 && (
           <div className="mb-8">
-            <h2 className="text-2xl font-bold text-amber-900 mb-4 border-b-2 border-amber-900 pb-2">
+            <h2 className="text-2xl font-bold text-amber-900 mb-4 border-b-2 border-amber-900 pb-2" style={accentHeading}>
               PROFESSIONAL EXPERIENCE
             </h2>
             {data.experience.map((exp, index) => (
@@ -98,7 +104,7 @@ const PremiumTemplate1 = ({ data }) => {
         {/* Education */}
         {data.education && data.education.length > 0 && (
           <div className="mb-8">
-            <h2 className="text-2xl font-bold text-amber-900 mb-4 border-b-2 border-amber-900 pb-2">
+            <h2 className="text-2xl font-bold text-amber-900 mb-4 border-b-2 border-amber-900 pb-2" style={accentHeading}>
               EDUCATION
             </h2>
             {data.education.map((edu, index) => (
@@ -114,7 +120,7 @@ const PremiumTemplate1 = ({ data }) => {
         {/* Certifications */}
         {data.certifications && data.certifications.length > 0 && (
           <div>
-            <h2 className="text-2xl font-bold text-amber-900 mb-4 border-b-2 border-amber-900 pb-2">
+            <h2 className="text-2xl font-bold text-amber-900 mb-4 border-b-2 border-amber-900 pb-2" style={accentHeading}>
               CERTIFICATIONS
             </h2>
             {data.certifications.map((cert, index) => (

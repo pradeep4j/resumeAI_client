@@ -45,7 +45,7 @@ const Templates = () => {
       free: false,
       image: '/templates/premium-1.png',
       color: 'from-amber-500 to-orange-500',
-      features: ['Premium fonts', 'Custom colors', 'Priority support'],
+      features: ['Custom colors & fonts', 'Two-column executive layout', 'Sidebar profile & skills'],
     },
     {
       id: 'premium-2',
@@ -55,7 +55,7 @@ const Templates = () => {
       free: false,
       image: '/templates/premium-2.png',
       color: 'from-green-500 to-teal-500',
-      features: ['Modern aesthetics', 'Code-friendly', 'GitHub integration'],
+      features: ['Custom colors & fonts', 'Terminal / code aesthetic', 'GitHub project import'],
     },
     {
       id: 'premium-3',
@@ -65,7 +65,7 @@ const Templates = () => {
       free: false,
       image: '/templates/premium-3.png',
       color: 'from-rose-500 to-red-500',
-      features: ['Portfolio showcase', 'Custom layouts', 'Premium assets'],
+      features: ['Custom colors & fonts', 'Portfolio showcase grid', 'Bold visual layout'],
     },
     {
       id: 'premium-4',
@@ -75,7 +75,7 @@ const Templates = () => {
       free: false,
       image: '/templates/premium-4.png',
       color: 'from-indigo-500 to-purple-500',
-      features: ['Publication list', 'Research highlights', 'Citations'],
+      features: ['Custom colors & fonts', 'Publications & research', 'Citations formatting'],
     },
   ];
 

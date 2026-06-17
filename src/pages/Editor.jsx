@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Save, Download, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
+import { Save, Download, Eye, EyeOff, Plus, Trash2, Sparkles, Share2, Palette, Github, ShieldCheck, CheckCircle2, AlertTriangle, XCircle, Target } from 'lucide-react';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import html2canvas from 'html2canvas';
@@ -35,6 +36,12 @@ const Editor = () => {
   const [showPreview, setShowPreview] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
+  const [showShare, setShowShare] = useState(false);
+  const [showCustomize, setShowCustomize] = useState(false);
+  const [showGithub, setShowGithub] = useState(false);
+  const [showAts, setShowAts] = useState(false);
+  const [showTailor, setShowTailor] = useState(false);
+  const { user } = useAuth();
 
   const templateId = searchParams.get('template') || 'modern';
   const needsPurchase = searchParams.get('purchase') === 'true';
@@ -57,7 +64,14 @@ const Editor = () => {
     projects: [],
     certifications: [],
     languages: [],
+    customization: { accentColor: '', fontFamily: '' },
   });
+
+  // The resume's real template (saved resumes carry their own; new ones use the URL param).
+  const effectiveTemplateId = resumeData.templateId || templateId;
+  const isPremium = (effectiveTemplateId || '').startsWith('premium-');
+  const ownsTemplate = user?.purchasedTemplates?.includes(effectiveTemplateId);
+  const canCustomize = isPremium && ownsTemplate;
 
   useEffect(() => {
     if (id) {
@@ -154,9 +168,34 @@ const Editor = () => {
     updateItem(section, index, field, list);
   };
 
+  const updateCustomization = (field, value) => {
+    setResumeData((prev) => ({
+      ...prev,
+      customization: { ...(prev.customization || {}), [field]: value },
+    }));
+  };
+
+  // Append imported GitHub repos to the resume's projects.
+  const importProjects = (items) => {
+    setResumeData((prev) => ({
+      ...prev,
+      projects: [
+        ...prev.projects,
+        ...items.map((p) => ({
+          name: p.name || '',
+          description: p.description || '',
+          technologies: p.technologies || [],
+          link: p.link || '',
+          startDate: '',
+          endDate: '',
+        })),
+      ],
+    }));
+  };
+
   const renderTemplate = () => {
     const props = { data: resumeData };
-    switch (templateId) {
+    switch (effectiveTemplateId) {
       case 'modern': return <ModernTemplate {...props} />;
       case 'professional': return <ProfessionalTemplate {...props} />;
       case 'creative': return <CreativeTemplate {...props} />;
@@ -221,8 +260,70 @@ const Editor = () => {
               <Download className="w-4 h-4" />
               Export PDF
             </motion.button>
+
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setShowAts((s) => !s)}
+              className="px-4 py-2 glass-effect rounded-xl font-medium flex items-center gap-2"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              ATS Check
+            </motion.button>
+
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setShowTailor((s) => !s)}
+              className="px-4 py-2 glass-effect rounded-xl font-medium flex items-center gap-2"
+            >
+              <Target className="w-4 h-4" />
+              Tailor to Job
+            </motion.button>
+
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setShowShare((s) => !s)}
+              className="px-4 py-2 glass-effect rounded-xl font-medium flex items-center gap-2"
+            >
+              <Share2 className="w-4 h-4" />
+              Share
+            </motion.button>
+
+            {canCustomize && (
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setShowCustomize((s) => !s)}
+                className="px-4 py-2 glass-effect rounded-xl font-medium flex items-center gap-2"
+              >
+                <Palette className="w-4 h-4" />
+                Customize
+              </motion.button>
+            )}
+
+            {canCustomize && (
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setShowGithub((s) => !s)}
+                className="px-4 py-2 glass-effect rounded-xl font-medium flex items-center gap-2"
+              >
+                <Github className="w-4 h-4" />
+                GitHub
+              </motion.button>
+            )}
           </div>
         </div>
+
+        {showAts && <AtsPanel resume={resumeData} />}
+        {showTailor && <TailorPanel resume={resumeData} />}
+        {showShare && <SharePanel resumeId={id} />}
+        {showCustomize && canCustomize && (
+          <CustomizePanel customization={resumeData.customization} onChange={updateCustomization} />
+        )}
+        {showGithub && canCustomize && <GithubImportPanel onImport={importProjects} />}
 
         {/* Editor Layout */}
         <div className="grid lg:grid-cols-2 gap-6">
@@ -291,6 +392,74 @@ const Card = ({ children }) => (
   <div className="mb-4 p-4 bg-white/50 dark:bg-white/5 border border-white/40 dark:border-white/10 rounded-xl space-y-2">{children}</div>
 );
 
+// "Improve with AI" — grounded rewrite of a single field. Degrades gracefully until the
+// AI key is configured server-side (shows a friendly "coming soon" message).
+const AiEnhance = ({ field, text, context, onAccept }) => {
+  const [loading, setLoading] = useState(false);
+  const [suggestion, setSuggestion] = useState(null);
+
+  const run = async () => {
+    if (!text || !text.trim()) {
+      toast.error('Write something first, then improve it with AI');
+      return;
+    }
+    setLoading(true);
+    setSuggestion(null);
+    try {
+      const { data } = await api.post('/api/ai/enhance', { field, text, context });
+      setSuggestion(data.result);
+    } catch (err) {
+      const code = err.response?.data?.code;
+      if (code === 'AI_NOT_CONFIGURED') {
+        toast('✨ AI assistant goes live once the API key is added — coming soon!', { icon: '⏳' });
+      } else if (code === 'AI_LIMIT_REACHED') {
+        toast.error("You've reached your AI usage limit for this period.");
+      } else {
+        toast.error(err.response?.data?.error || 'AI request failed');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={run}
+        disabled={loading}
+        className="inline-flex items-center gap-1 text-xs font-semibold text-teal-600 dark:text-teal-400 hover:text-teal-500 disabled:opacity-50 transition-colors"
+      >
+        <Sparkles className="w-3.5 h-3.5" />
+        {loading ? 'Thinking…' : 'Improve with AI'}
+      </button>
+
+      {suggestion && (
+        <div className="mt-2 p-3 rounded-lg border border-teal-500/30 bg-teal-500/5">
+          <p className="text-xs font-semibold text-teal-600 dark:text-teal-400 mb-1">AI suggestion</p>
+          <p className="text-sm text-gray-700 dark:text-gray-200 whitespace-pre-wrap">{suggestion}</p>
+          <div className="flex gap-2 mt-2">
+            <button
+              type="button"
+              onClick={() => { onAccept(suggestion); setSuggestion(null); toast.success('Applied'); }}
+              className="px-3 py-1 text-xs bg-teal-600 hover:bg-teal-500 text-white rounded-md transition-colors"
+            >
+              Accept
+            </button>
+            <button
+              type="button"
+              onClick={() => setSuggestion(null)}
+              className="px-3 py-1 text-xs glass-effect rounded-md text-gray-700 dark:text-gray-200"
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // ---- Editor Form ------------------------------------------------------------------
 
 const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem, updateListField }) => {
@@ -349,6 +518,12 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
             onChange={(e) => updatePersonalInfo('summary', e.target.value)}
             className="w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 input-surface min-h-[100px]"
           />
+          <AiEnhance
+            field="summary"
+            text={data.personalInfo.summary}
+            context={data.experience?.[0]?.position || ''}
+            onAccept={(v) => updatePersonalInfo('summary', v)}
+          />
         </div>
       </section>
 
@@ -400,6 +575,12 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
               value={exp.description}
               onChange={(e) => updateItem('experience', index, 'description', e.target.value)}
               className={`${inputClass} min-h-[80px]`}
+            />
+            <AiEnhance
+              field="experience"
+              text={exp.description}
+              context={`${exp.position || ''}${exp.company ? ' at ' + exp.company : ''}`.trim()}
+              onAccept={(v) => updateItem('experience', index, 'description', v)}
             />
             <RemoveButton onClick={() => removeItem('experience', index)} />
           </Card>
@@ -486,6 +667,12 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
               onChange={(e) => updateItem('projects', index, 'description', e.target.value)}
               className={`${inputClass} min-h-[70px]`}
             />
+            <AiEnhance
+              field="project"
+              text={project.description}
+              context={project.name || ''}
+              onAccept={(v) => updateItem('projects', index, 'description', v)}
+            />
             <Field
               placeholder="Technologies (comma separated)"
               value={(project.technologies || []).join(', ')}
@@ -568,6 +755,534 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
           </Card>
         ))}
       </section>
+    </div>
+  );
+};
+
+// Premium customization — accent color + font. Applies live to the preview and is saved
+// with the resume (so PDF export and the public link inherit it).
+const ACCENT_PRESETS = ['#0d9488', '#2563eb', '#7c3aed', '#db2777', '#d97706', '#059669', '#dc2626', '#0f172a'];
+const FONT_OPTIONS = [
+  { label: 'Template default', value: '' },
+  { label: 'Inter (sans)', value: 'Inter, sans-serif' },
+  { label: 'Georgia (serif)', value: 'Georgia, serif' },
+  { label: 'Times New Roman', value: '"Times New Roman", serif' },
+  { label: 'Arial', value: 'Arial, sans-serif' },
+  { label: 'Courier (mono)', value: '"Courier New", monospace' },
+];
+
+const CustomizePanel = ({ customization, onChange }) => {
+  const c = customization || {};
+  return (
+    <div className="glass-effect p-5 rounded-2xl mb-6">
+      <h3 className="font-bold flex items-center gap-2 mb-4">
+        <Palette className="w-4 h-4 text-teal-600 dark:text-teal-400" /> Premium Customization
+      </h3>
+
+      <div className="grid md:grid-cols-2 gap-6">
+        {/* Accent color */}
+        <div>
+          <p className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Accent color</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {ACCENT_PRESETS.map((hex) => (
+              <button
+                key={hex}
+                type="button"
+                onClick={() => onChange('accentColor', hex)}
+                title={hex}
+                className={`w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 ${c.accentColor === hex ? 'border-gray-900 dark:border-white' : 'border-transparent'}`}
+                style={{ background: hex }}
+              />
+            ))}
+            <input
+              type="color"
+              value={c.accentColor || '#0d9488'}
+              onChange={(e) => onChange('accentColor', e.target.value)}
+              className="w-8 h-8 rounded cursor-pointer bg-transparent"
+              title="Custom color"
+            />
+            {c.accentColor && (
+              <button
+                type="button"
+                onClick={() => onChange('accentColor', '')}
+                className="text-xs text-gray-500 dark:text-gray-400 hover:underline ml-1"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Font */}
+        <div>
+          <p className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Font</p>
+          <select
+            value={c.fontFamily || ''}
+            onChange={(e) => onChange('fontFamily', e.target.value)}
+            className="w-full px-3 py-2 rounded-lg input-surface focus:outline-none focus:ring-2 focus:ring-teal-500"
+          >
+            {FONT_OPTIONS.map((f) => (
+              <option key={f.label} value={f.value}>{f.label}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <p className="text-xs text-gray-500 dark:text-gray-400 mt-4">
+        Changes apply live to the preview and are saved with your resume (PDF export and your
+        public link use them too).
+      </p>
+    </div>
+  );
+};
+
+// Tailor to Job — deterministic keyword match (works now) + grounded AI tailoring
+// (dormant until the AI key is added). Saves the AI result as a new tailored resume variant.
+const TailorPanel = ({ resume }) => {
+  const navigate = useNavigate();
+  const [jd, setJd] = useState('');
+  const [match, setMatch] = useState(null);
+  const [aiResult, setAiResult] = useState(null);
+  const [loadingMatch, setLoadingMatch] = useState(false);
+  const [loadingAi, setLoadingAi] = useState(false);
+  const [creating, setCreating] = useState(false);
+
+  const runMatch = async () => {
+    if (!jd.trim()) { toast.error('Paste a job description first'); return; }
+    setLoadingMatch(true);
+    setMatch(null);
+    try {
+      const { data } = await api.post('/api/tailor/match', { resume, jobDescription: jd });
+      setMatch(data);
+    } catch (e) {
+      toast.error(e.response?.data?.error || 'Match analysis failed');
+    } finally {
+      setLoadingMatch(false);
+    }
+  };
+
+  const runAi = async () => {
+    if (!jd.trim()) { toast.error('Paste a job description first'); return; }
+    setLoadingAi(true);
+    setAiResult(null);
+    try {
+      const { data } = await api.post('/api/tailor/ai', { resume, jobDescription: jd });
+      setAiResult(data);
+    } catch (e) {
+      const code = e.response?.data?.code;
+      if (code === 'AI_NOT_CONFIGURED') {
+        toast('✨ AI tailoring goes live once the API key is added — coming soon!', { icon: '⏳' });
+      } else if (code === 'AI_LIMIT_REACHED') {
+        toast.error("You've reached your AI usage limit for this period.");
+      } else {
+        toast.error(e.response?.data?.error || 'AI tailoring failed');
+      }
+    } finally {
+      setLoadingAi(false);
+    }
+  };
+
+  const createVariant = async () => {
+    if (!aiResult) return;
+    setCreating(true);
+    try {
+      const variant = {
+        ...resume,
+        personalInfo: { ...resume.personalInfo, summary: aiResult.tailoredSummary || resume.personalInfo?.summary },
+        experience: (resume.experience || []).map((e, i) => {
+          const t = (aiResult.tailoredExperience || []).find((x) => x.index === i);
+          return t ? { ...e, description: t.description } : e;
+        }),
+      };
+      delete variant._id;
+      delete variant.share;
+      const { data } = await api.post('/api/resumes', variant);
+      toast.success('Tailored resume created');
+      navigate(`/editor/${data._id}`);
+    } catch (e) {
+      toast.error('Failed to create tailored resume');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  return (
+    <div className="glass-effect p-5 rounded-2xl mb-6">
+      <h3 className="font-bold flex items-center gap-2 mb-3">
+        <Target className="w-4 h-4 text-teal-600 dark:text-teal-400" /> Tailor to Job
+      </h3>
+
+      <textarea
+        value={jd}
+        onChange={(e) => setJd(e.target.value)}
+        placeholder="Paste the job description here…"
+        className="w-full px-3 py-2 rounded-lg input-surface focus:outline-none focus:ring-2 focus:ring-teal-500 min-h-[110px] mb-3"
+      />
+      <div className="flex flex-wrap gap-2 mb-4">
+        <button onClick={runMatch} disabled={loadingMatch} className="px-4 py-2 text-sm glass-effect rounded-lg disabled:opacity-50">
+          {loadingMatch ? 'Analyzing…' : 'Analyze match'}
+        </button>
+        <button onClick={runAi} disabled={loadingAi} className="px-4 py-2 text-sm bg-teal-600 hover:bg-teal-500 text-white rounded-lg disabled:opacity-50 transition-colors flex items-center gap-1">
+          <Sparkles className="w-4 h-4" /> {loadingAi ? 'Tailoring…' : 'Tailor with AI'}
+        </button>
+      </div>
+
+      {/* Deterministic keyword match */}
+      {match && (
+        <div className="mb-4">
+          <div className="flex justify-between text-sm mb-1">
+            <span className="font-medium">Keyword match: {match.score}%</span>
+            <span className="text-gray-500 dark:text-gray-400">{match.covered}/{match.total} keywords</span>
+          </div>
+          <div className="h-2 rounded-full bg-gray-200 dark:bg-white/10 overflow-hidden mb-3">
+            <div className="h-2 rounded-full bg-teal-500" style={{ width: `${match.score}%` }} />
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {match.keywords.map((k, i) => (
+              <span
+                key={i}
+                className={`text-xs px-2 py-0.5 rounded-full ${k.covered ? 'bg-teal-500/15 text-teal-700 dark:text-teal-300' : 'bg-gray-400/15 text-gray-500 dark:text-gray-400 line-through'}`}
+              >
+                {k.term}
+              </span>
+            ))}
+          </div>
+          {match.missing.length > 0 && (
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+              Missing keywords aren't in your resume — add them only if they're genuinely true for you.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* AI tailoring result */}
+      {aiResult && (
+        <div className="border-t border-white/30 dark:border-white/10 pt-4">
+          {aiResult.tailoredSummary && (
+            <div className="mb-3">
+              <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1 uppercase tracking-wide">Tailored summary</p>
+              <p className="text-sm text-gray-700 dark:text-gray-200">{aiResult.tailoredSummary}</p>
+            </div>
+          )}
+          <div className="grid md:grid-cols-2 gap-4 mb-4">
+            <div>
+              <p className="text-xs font-semibold text-teal-600 dark:text-teal-400 mb-1">Covered ({aiResult.matchReport?.covered?.length || 0})</p>
+              <ul className="text-xs text-gray-600 dark:text-gray-300 space-y-1">
+                {(aiResult.matchReport?.covered || []).map((c, i) => (
+                  <li key={i}><span className="font-medium">{c.requirement}</span> — {c.evidence}</li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 mb-1">Missing ({aiResult.matchReport?.missing?.length || 0})</p>
+              <ul className="text-xs text-gray-600 dark:text-gray-300 space-y-1">
+                {(aiResult.matchReport?.missing || []).map((m, i) => (
+                  <li key={i}><span className="font-medium">{m.requirement}</span> — {m.suggestion}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <button onClick={createVariant} disabled={creating} className="px-4 py-2 text-sm bg-teal-600 hover:bg-teal-500 text-white rounded-lg disabled:opacity-50 transition-colors">
+            {creating ? 'Creating…' : 'Save as tailored resume'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ATS Check — shows what an ATS extracts + concrete pass/warn/fail checks (no AI needed).
+const ATS_STATUS = {
+  pass: { color: 'text-green-600 dark:text-green-400', Icon: CheckCircle2 },
+  warn: { color: 'text-amber-600 dark:text-amber-400', Icon: AlertTriangle },
+  fail: { color: 'text-red-600 dark:text-red-400', Icon: XCircle },
+};
+
+const AtsPanel = ({ resume }) => {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const run = async () => {
+    setLoading(true);
+    try {
+      const res = await api.post('/api/ats/analyze', { resume });
+      setData(res.data);
+    } catch (e) {
+      toast.error('ATS analysis failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { run(); }, []);
+
+  if (loading) {
+    return <div className="glass-effect p-4 rounded-2xl mb-6 text-sm text-gray-600 dark:text-gray-300">Analyzing resume…</div>;
+  }
+  if (!data) return null;
+
+  const { summary, checks, extracted } = data;
+  const pct = summary.total ? Math.round((summary.pass / summary.total) * 100) : 0;
+
+  return (
+    <div className="glass-effect p-5 rounded-2xl mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <h3 className="font-bold flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-teal-600 dark:text-teal-400" /> ATS Check
+        </h3>
+        <button onClick={run} className="px-3 py-1.5 text-sm glass-effect rounded-lg">Re-run</button>
+      </div>
+
+      {/* Readiness */}
+      <div className="mb-4">
+        <div className="flex justify-between text-sm mb-1">
+          <span className="font-medium">{summary.pass}/{summary.total} checks passed</span>
+          <span className="text-gray-500 dark:text-gray-400">
+            {summary.fail} fail · {summary.warn} warn · {summary.pass} pass
+          </span>
+        </div>
+        <div className="h-2 rounded-full bg-gray-200 dark:bg-white/10 overflow-hidden">
+          <div className="h-2 rounded-full bg-teal-500" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-5">
+        {/* Checks */}
+        <div>
+          <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2 uppercase tracking-wide">Checks</p>
+          <ul className="space-y-2 max-h-72 overflow-y-auto pr-1">
+            {checks.map((c) => {
+              const s = ATS_STATUS[c.status] || ATS_STATUS.warn;
+              const Icon = s.Icon;
+              return (
+                <li key={c.id} className="flex items-start gap-2">
+                  <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${s.color}`} />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{c.label}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{c.detail}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        {/* Extracted view */}
+        <div>
+          <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2 uppercase tracking-wide">What the ATS extracts</p>
+          <div className="text-sm space-y-1 text-gray-700 dark:text-gray-200">
+            <p><span className="text-gray-500 dark:text-gray-400">Name:</span> {extracted.name || '—'}</p>
+            <p><span className="text-gray-500 dark:text-gray-400">Email:</span> {extracted.email || '—'}</p>
+            <p><span className="text-gray-500 dark:text-gray-400">Phone:</span> {extracted.phone || '—'}</p>
+            <p><span className="text-gray-500 dark:text-gray-400">Location:</span> {extracted.location || '—'}</p>
+            <p><span className="text-gray-500 dark:text-gray-400">Links:</span> {extracted.links.length ? extracted.links.join(', ') : '—'}</p>
+            <p className="text-gray-500 dark:text-gray-400 mt-2">Positions ({extracted.positions.length}):</p>
+            <ul className="list-disc list-inside">
+              {extracted.positions.map((p, i) => (
+                <li key={i} className="truncate">{p.title || '?'}{p.company ? ` @ ${p.company}` : ''} <span className="text-gray-400">({p.dates})</span></li>
+              ))}
+            </ul>
+            <p><span className="text-gray-500 dark:text-gray-400">Skills parsed:</span> {extracted.skills.length}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// GitHub proof-of-work import — pull public repos and add chosen ones as projects.
+const GithubImportPanel = ({ onImport }) => {
+  const [username, setUsername] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [projects, setProjects] = useState(null);
+  const [selected, setSelected] = useState({});
+
+  const fetchRepos = async () => {
+    if (!username.trim()) { toast.error('Enter a GitHub username'); return; }
+    setLoading(true);
+    setProjects(null);
+    setSelected({});
+    try {
+      const { data } = await api.get(`/api/github/${encodeURIComponent(username.trim())}/projects`);
+      setProjects(data.projects);
+      const sel = {};
+      data.projects.forEach((_, i) => { sel[i] = true; });
+      setSelected(sel);
+      if (!data.projects.length) toast('No public repositories found', { icon: 'ℹ️' });
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to fetch from GitHub');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggle = (i) => setSelected((s) => ({ ...s, [i]: !s[i] }));
+
+  const importSelected = () => {
+    const items = (projects || []).filter((_, i) => selected[i]);
+    if (!items.length) { toast.error('Select at least one repository'); return; }
+    onImport(items);
+    toast.success(`Imported ${items.length} project${items.length > 1 ? 's' : ''}`);
+  };
+
+  return (
+    <div className="glass-effect p-5 rounded-2xl mb-6">
+      <h3 className="font-bold flex items-center gap-2 mb-3">
+        <Github className="w-4 h-4 text-teal-600 dark:text-teal-400" /> Import from GitHub
+      </h3>
+
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <input
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && fetchRepos()}
+          placeholder="GitHub username"
+          className="flex-1 min-w-[180px] px-3 py-2 rounded-lg input-surface focus:outline-none focus:ring-2 focus:ring-teal-500"
+        />
+        <button
+          onClick={fetchRepos}
+          disabled={loading}
+          className="px-4 py-2 text-sm bg-teal-600 hover:bg-teal-500 text-white rounded-lg disabled:opacity-50 transition-colors"
+        >
+          {loading ? 'Fetching…' : 'Fetch repos'}
+        </button>
+      </div>
+
+      {projects && projects.length > 0 && (
+        <>
+          <ul className="space-y-2 max-h-72 overflow-y-auto mb-4">
+            {projects.map((p, i) => (
+              <li key={i} className="flex items-start gap-3 p-3 rounded-lg bg-white/40 dark:bg-white/5 border border-white/40 dark:border-white/10">
+                <input type="checkbox" checked={!!selected[i]} onChange={() => toggle(i)} className="mt-1" />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-semibold">{p.name}</span>
+                    {p.stars > 0 && <span className="text-xs text-gray-500 dark:text-gray-400">★ {p.stars}</span>}
+                    {(p.technologies || []).slice(0, 4).map((t, ti) => (
+                      <span key={ti} className="text-xs px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300">{t}</span>
+                    ))}
+                  </div>
+                  {p.description && <p className="text-sm text-gray-600 dark:text-gray-300 truncate">{p.description}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <button
+            onClick={importSelected}
+            className="px-4 py-2 text-sm bg-teal-600 hover:bg-teal-500 text-white rounded-lg transition-colors"
+          >
+            Add selected to projects
+          </button>
+        </>
+      )}
+    </div>
+  );
+};
+
+// Share & Analytics panel — publish a public link and see recruiter view stats.
+const SharePanel = ({ resumeId }) => {
+  const [info, setInfo] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  const publicUrl = info?.slug ? `${window.location.origin}/r/${info.slug}` : '';
+
+  const load = async () => {
+    try {
+      const { data } = await api.get(`/api/resumes/${resumeId}/analytics`);
+      setInfo(data);
+    } catch (e) {
+      // leave info null
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (resumeId) load();
+    else setLoading(false);
+  }, [resumeId]);
+
+  const publish = async () => {
+    setBusy(true);
+    try { await api.post(`/api/resumes/${resumeId}/publish`); await load(); toast.success('Resume published'); }
+    catch (e) { toast.error('Failed to publish'); }
+    finally { setBusy(false); }
+  };
+
+  const unpublish = async () => {
+    setBusy(true);
+    try { await api.post(`/api/resumes/${resumeId}/unpublish`); await load(); toast.success('Public link disabled'); }
+    catch (e) { toast.error('Failed to unpublish'); }
+    finally { setBusy(false); }
+  };
+
+  const copy = () => {
+    if (!publicUrl) return;
+    navigator.clipboard?.writeText(publicUrl);
+    toast.success('Link copied');
+  };
+
+  if (!resumeId) {
+    return (
+      <div className="glass-effect p-4 rounded-2xl mb-6 text-sm text-gray-600 dark:text-gray-300">
+        Save your resume first to get a shareable link.
+      </div>
+    );
+  }
+  if (loading) {
+    return <div className="glass-effect p-4 rounded-2xl mb-6 text-sm text-gray-600 dark:text-gray-300">Loading share info…</div>;
+  }
+
+  return (
+    <div className="glass-effect p-5 rounded-2xl mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <h3 className="font-bold flex items-center gap-2">
+          <Share2 className="w-4 h-4 text-teal-600 dark:text-teal-400" /> Share &amp; Analytics
+        </h3>
+        {info?.published ? (
+          <button onClick={unpublish} disabled={busy} className="px-3 py-1.5 text-sm glass-effect rounded-lg disabled:opacity-50">
+            Unpublish
+          </button>
+        ) : (
+          <button onClick={publish} disabled={busy} className="px-3 py-1.5 text-sm bg-teal-600 hover:bg-teal-500 text-white rounded-lg disabled:opacity-50 transition-colors">
+            Publish public link
+          </button>
+        )}
+      </div>
+
+      {info?.published && (
+        <>
+          <div className="flex flex-wrap items-center gap-2 mb-4">
+            <input readOnly value={publicUrl} className="flex-1 min-w-[200px] px-3 py-2 rounded-lg input-surface text-sm" />
+            <button onClick={copy} className="px-3 py-2 text-sm bg-teal-600 hover:bg-teal-500 text-white rounded-lg transition-colors">Copy</button>
+            <a href={publicUrl} target="_blank" rel="noreferrer" className="px-3 py-2 text-sm glass-effect rounded-lg text-gray-700 dark:text-gray-200">Open</a>
+          </div>
+          <div className="grid grid-cols-2 gap-3 mb-3">
+            <div className="p-3 rounded-xl bg-teal-500/10 border border-teal-500/20">
+              <p className="text-2xl font-bold">{info.total}</p>
+              <p className="text-xs text-gray-600 dark:text-gray-300">Total views</p>
+            </div>
+            <div className="p-3 rounded-xl bg-teal-500/10 border border-teal-500/20">
+              <p className="text-2xl font-bold">{info.last7Days}</p>
+              <p className="text-xs text-gray-600 dark:text-gray-300">Last 7 days</p>
+            </div>
+          </div>
+          {info.recent?.length > 0 && (
+            <div>
+              <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Recent views</p>
+              <ul className="text-xs text-gray-600 dark:text-gray-300 space-y-1 max-h-32 overflow-y-auto">
+                {info.recent.map((v, i) => (
+                  <li key={i} className="flex justify-between gap-2">
+                    <span>{new Date(v.at).toLocaleString()}</span>
+                    <span className="truncate text-gray-400 dark:text-gray-500">{v.referrer || 'direct'}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 };

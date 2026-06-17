@@ -68,6 +68,33 @@ const Navbar = () => {
                   </motion.button>
                 </Link>
 
+                <Link to="/career-memory">
+                  <motion.button
+                    whileHover={{ scale: 1.05 }}
+                    className="hidden md:inline text-gray-700 dark:text-gray-200 hover:text-teal-600 dark:hover:text-teal-400 font-medium transition-colors"
+                  >
+                    Career Memory
+                  </motion.button>
+                </Link>
+
+                <Link to="/applications">
+                  <motion.button
+                    whileHover={{ scale: 1.05 }}
+                    className="hidden md:inline text-gray-700 dark:text-gray-200 hover:text-teal-600 dark:hover:text-teal-400 font-medium transition-colors"
+                  >
+                    Applications
+                  </motion.button>
+                </Link>
+
+                <Link to="/interview-prep">
+                  <motion.button
+                    whileHover={{ scale: 1.05 }}
+                    className="hidden lg:inline text-gray-700 dark:text-gray-200 hover:text-teal-600 dark:hover:text-teal-400 font-medium transition-colors"
+                  >
+                    Interview
+                  </motion.button>
+                </Link>
+
                 <ThemeToggle />
 
                 <div className="flex items-center gap-3">
