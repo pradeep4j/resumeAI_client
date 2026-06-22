@@ -2,15 +2,20 @@ const ModernTemplate = ({ data }) => {
   return (
     <div className="bg-white p-12 font-sans">
       {/* Header */}
-      <div className="border-b-4 border-blue-600 pb-6 mb-6">
-        <h1 className="text-4xl font-bold text-gray-900 mb-2">
-          {data.personalInfo.fullName || 'Your Name'}
-        </h1>
-        <div className="flex flex-wrap gap-4 text-sm text-gray-600">
-          {data.personalInfo.email && <span>{data.personalInfo.email}</span>}
-          {data.personalInfo.phone && <span>• {data.personalInfo.phone}</span>}
-          {data.personalInfo.location && <span>• {data.personalInfo.location}</span>}
-          {data.personalInfo.linkedin && <span>• {data.personalInfo.linkedin}</span>}
+      <div className="border-b-4 border-blue-600 pb-6 mb-6 flex items-center gap-6">
+        {data.personalInfo.photo && (
+          <img src={data.personalInfo.photo} crossOrigin="anonymous" alt="" className="w-24 h-24 rounded-full object-cover shrink-0" />
+        )}
+        <div>
+          <h1 className="text-4xl font-bold text-gray-900 mb-2">
+            {data.personalInfo.fullName || 'Your Name'}
+          </h1>
+          <div className="flex flex-wrap gap-4 text-sm text-gray-600">
+            {data.personalInfo.email && <span>{data.personalInfo.email}</span>}
+            {data.personalInfo.phone && <span>• {data.personalInfo.phone}</span>}
+            {data.personalInfo.location && <span>• {data.personalInfo.location}</span>}
+            {data.personalInfo.linkedin && <span>• {data.personalInfo.linkedin}</span>}
+          </div>
         </div>
       </div>
 

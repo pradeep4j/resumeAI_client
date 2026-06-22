@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Sparkles, Zap, FileText, Download, Palette, Shield } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import Seo from '../components/Seo';
 
 const Home = () => {
   const { user } = useAuth();
@@ -10,6 +11,7 @@ const Home = () => {
 
   return (
     <div className="min-h-screen overflow-hidden">
+      <Seo path="/" description="ResumeAI is an AI resume builder — create an ATS-friendly resume in minutes with AI rewrites, JD tailoring and interview prep. Free to start." />
       {/* Hero Section */}
       <div className="relative pt-32 pb-20 px-6">
         {/* Animated Background */}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { LogIn, Mail, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -9,8 +9,15 @@ const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, user } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const candidate = params.get('next') || '';
+  const next = candidate.startsWith('/') && !candidate.startsWith('//') ? candidate : '/dashboard';
+  const nextQuery = next !== '/dashboard' ? `?next=${encodeURIComponent(next)}` : '';
+
+  // Already signed in → don't show the login form.
+  if (user) return <Navigate to={next} replace />;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -19,7 +26,7 @@ const Login = () => {
     try {
       await login(email, password);
       toast.success('Welcome back!');
-      navigate('/dashboard');
+      navigate(next);
     } catch (error) {
       toast.error(error.response?.data?.error || 'Login failed');
     } finally {
@@ -78,6 +85,10 @@ const Login = () => {
               </div>
             </div>
 
+            <div className="text-right -mt-2">
+              <Link to="/forgot-password" className="text-sm text-teal-600 dark:text-teal-400 hover:underline">Forgot password?</Link>
+            </div>
+
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
@@ -91,7 +102,7 @@ const Login = () => {
 
           <p className="text-center text-gray-600 dark:text-gray-300 mt-6">
             Don't have an account?{' '}
-            <Link to="/register" className="text-teal-600 dark:text-teal-400 font-semibold hover:underline">
+            <Link to={`/register${nextQuery}`} className="text-teal-600 dark:text-teal-400 font-semibold hover:underline">
               Sign up
             </Link>
           </p>

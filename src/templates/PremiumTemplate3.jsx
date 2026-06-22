@@ -13,6 +13,9 @@ const PremiumTemplate3 = ({ data }) => {
         <div className="absolute top-10 right-20 w-32 h-32 bg-red-200 rounded-full -z-10 opacity-40"></div>
 
         <div className="relative z-10 pt-8">
+          {data.personalInfo.photo && (
+            <img src={data.personalInfo.photo} crossOrigin="anonymous" alt="" className="w-24 h-24 rounded-2xl object-cover mb-4 shadow-lg" />
+          )}
           <h1 className="text-6xl font-black text-gray-900 mb-3 leading-tight">
             {data.personalInfo.fullName || 'Your Name'}
           </h1>

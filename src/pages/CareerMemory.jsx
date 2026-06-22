@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Save, Plus, Trash2, Brain, FileDown } from 'lucide-react';
+import { Save, Plus, Trash2, Brain, FileDown, User } from 'lucide-react';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
+import { uploadPhoto } from '../utils/uploadPhoto';
 
 const BLANK = {
   experiences: { company: '', position: '', location: '', startDate: '', endDate: '', current: false, description: '', highlights: [] },
@@ -18,7 +19,7 @@ const BLANK = {
 const EMPTY_MEMORY = {
   headline: '',
   summary: '',
-  contact: { fullName: '', email: '', phone: '', location: '', website: '', linkedin: '', github: '' },
+  contact: { fullName: '', email: '', phone: '', location: '', website: '', linkedin: '', github: '', photo: '' },
   experiences: [],
   education: [],
   skills: [],
@@ -225,6 +226,42 @@ const CareerMemory = () => {
           {/* Contact */}
           <section>
             <h3 className="text-xl font-bold mb-3">Contact</h3>
+
+            {/* Profile photo */}
+            <div className="flex items-center gap-4 mb-4">
+              <div className="w-20 h-20 rounded-full overflow-hidden bg-white/50 dark:bg-white/10 border border-white/40 dark:border-white/10 flex items-center justify-center shrink-0">
+                {memory.contact.photo
+                  ? <img src={memory.contact.photo} alt="" className="w-full h-full object-cover" />
+                  : <User className="w-8 h-8 text-gray-400" />}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <label className="px-3 py-2 text-sm glass-effect rounded-lg cursor-pointer hover:bg-white/70 dark:hover:bg-white/10 transition-colors">
+                  {memory.contact.photo ? 'Change photo' : 'Upload photo'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        const url = await uploadPhoto(file);
+                        updateContact('photo', url);
+                      } catch (err) {
+                        toast.error('Could not upload that image');
+                      }
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+                {memory.contact.photo && (
+                  <button type="button" onClick={() => updateContact('photo', '')} className="px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors">
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+
             <div className="grid gap-3">
               <Field placeholder="Full Name" value={memory.contact.fullName} onChange={(e) => updateContact('fullName', e.target.value)} />
               <div className="grid grid-cols-2 gap-3">

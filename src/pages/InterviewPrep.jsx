@@ -49,8 +49,8 @@ const InterviewPrep = () => {
       const code = err.response?.data?.code;
       if (code === 'AI_NOT_CONFIGURED') {
         toast('✨ Interview prep goes live once the API key is added — coming soon!', { icon: '⏳' });
-      } else if (code === 'AI_LIMIT_REACHED') {
-        toast.error("You've reached your AI usage limit for this period.");
+      } else if (code === 'AI_LIMIT_REACHED' || code === 'QUOTA_EXCEEDED') {
+        // Free-plan AI cap hit — the global UpgradeModal opens via the api.js 402 interceptor.
       } else {
         toast.error(err.response?.data?.error || 'Failed to generate interview prep');
       }

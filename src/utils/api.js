@@ -15,5 +15,17 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Open the global UpgradeModal whenever the server says a paid plan / quota is required (HTTP 402).
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const code = error?.response?.data?.code;
+    if (error?.response?.status === 402 && (code === 'QUOTA_EXCEEDED' || code === 'PLAN_UPGRADE_REQUIRED')) {
+      window.dispatchEvent(new CustomEvent('plan:upgrade', { detail: error.response.data }));
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;
 export { API_URL };

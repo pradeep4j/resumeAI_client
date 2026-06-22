@@ -2,14 +2,19 @@ const CreativeTemplate = ({ data }) => {
   return (
     <div className="bg-gradient-to-br from-purple-50 to-pink-50 p-12 font-sans">
       {/* Header */}
-      <div className="bg-gradient-to-r from-purple-600 to-pink-600 text-white p-8 rounded-3xl mb-6 shadow-xl">
-        <h1 className="text-5xl font-bold mb-3">
-          {data.personalInfo.fullName || 'Your Name'}
-        </h1>
-        <div className="flex flex-wrap gap-4 text-sm">
-          {data.personalInfo.email && <span>✉ {data.personalInfo.email}</span>}
-          {data.personalInfo.phone && <span>📱 {data.personalInfo.phone}</span>}
-          {data.personalInfo.location && <span>📍 {data.personalInfo.location}</span>}
+      <div className="bg-gradient-to-r from-purple-600 to-pink-600 text-white p-8 rounded-3xl mb-6 shadow-xl flex items-center gap-6">
+        {data.personalInfo.photo && (
+          <img src={data.personalInfo.photo} crossOrigin="anonymous" alt="" className="w-24 h-24 rounded-full object-cover ring-4 ring-white/40 shrink-0" />
+        )}
+        <div>
+          <h1 className="text-5xl font-bold mb-3">
+            {data.personalInfo.fullName || 'Your Name'}
+          </h1>
+          <div className="flex flex-wrap gap-4 text-sm">
+            {data.personalInfo.email && <span>✉ {data.personalInfo.email}</span>}
+            {data.personalInfo.phone && <span>📱 {data.personalInfo.phone}</span>}
+            {data.personalInfo.location && <span>📍 {data.personalInfo.location}</span>}
+          </div>
         </div>
       </div>
 

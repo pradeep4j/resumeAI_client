@@ -8,7 +8,11 @@ const PremiumTemplate2 = ({ data }) => {
   return (
     <div className="bg-gray-900 text-white p-12 font-mono" style={rootStyle}>
       {/* Header */}
-      <div className="border-l-4 border-green-500 pl-6 mb-8" style={accentBorder}>
+      <div className="border-l-4 border-green-500 pl-6 mb-8 flex items-center gap-5" style={accentBorder}>
+        {data.personalInfo.photo && (
+          <img src={data.personalInfo.photo} crossOrigin="anonymous" alt="" className="w-20 h-20 rounded object-cover ring-2 ring-green-500/40 shrink-0" />
+        )}
+        <div>
         <h1 className="text-5xl font-bold mb-2 text-green-400" style={accentText}>
           {data.personalInfo.fullName || 'Your Name'}
         </h1>
@@ -16,6 +20,7 @@ const PremiumTemplate2 = ({ data }) => {
           {data.personalInfo.email && <span>&gt; {data.personalInfo.email}</span>}
           {data.personalInfo.phone && <span>| {data.personalInfo.phone}</span>}
           {data.personalInfo.github && <span>| github.com/{data.personalInfo.github}</span>}
+        </div>
         </div>
       </div>
 

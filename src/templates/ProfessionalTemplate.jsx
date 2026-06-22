@@ -3,6 +3,9 @@ const ProfessionalTemplate = ({ data }) => {
     <div className="bg-white p-12 font-serif">
       {/* Header */}
       <div className="text-center border-b-2 border-gray-800 pb-6 mb-6">
+        {data.personalInfo.photo && (
+          <img src={data.personalInfo.photo} crossOrigin="anonymous" alt="" className="w-24 h-24 rounded-full object-cover mx-auto mb-3" />
+        )}
         <h1 className="text-5xl font-bold text-gray-900 mb-3">
           {data.personalInfo.fullName || 'Your Name'}
         </h1>

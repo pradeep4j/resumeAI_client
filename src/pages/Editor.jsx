@@ -1,12 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Save, Download, Eye, EyeOff, Plus, Trash2, Sparkles, Share2, Palette, Github, ShieldCheck, CheckCircle2, AlertTriangle, XCircle, Target } from 'lucide-react';
+import { Save, Download, Eye, EyeOff, Plus, Trash2, Sparkles, Share2, Palette, Github, ShieldCheck, CheckCircle2, AlertTriangle, XCircle, Target, User } from 'lucide-react';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
-import { loadStripe } from '@stripe/stripe-js';
-import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
+import { uploadPhoto } from '../utils/uploadPhoto';
+import { loadScript } from '../utils/loadScript';
+import { track } from '../utils/analytics';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import ModernTemplate from '../templates/ModernTemplate';
@@ -16,8 +17,6 @@ import PremiumTemplate1 from '../templates/PremiumTemplate1';
 import PremiumTemplate2 from '../templates/PremiumTemplate2';
 import PremiumTemplate3 from '../templates/PremiumTemplate3';
 import PremiumTemplate4 from '../templates/PremiumTemplate4';
-
-const stripePromise = loadStripe('pk_test_your_publishable_key'); // Replace with your key
 
 // Blank rows used when adding a new entry to each section.
 const BLANK = {
@@ -57,6 +56,7 @@ const Editor = () => {
       linkedin: '',
       github: '',
       summary: '',
+      photo: '',
     },
     experience: [],
     education: [],
@@ -76,11 +76,50 @@ const Editor = () => {
   useEffect(() => {
     if (id) {
       fetchResume();
+    } else if (searchParams.get('example')) {
+      prefillFromExample(searchParams.get('example'));
     }
     if (needsPurchase) {
       setShowPayment(true);
     }
   }, [id]);
+
+  // New resume → seed the accent color from the user's brand kit (if set, and not already chosen).
+  useEffect(() => {
+    if (id) return;
+    api.get('/api/account/brand-kit')
+      .then(({ data }) => {
+        const accent = data?.brandKit?.accentColor;
+        if (accent) {
+          setResumeData((prev) => ({
+            ...prev,
+            customization: { ...prev.customization, accentColor: prev.customization.accentColor || accent },
+          }));
+        }
+      })
+      .catch(() => {});
+  }, [id]);
+
+  // Pre-fill from a resume example WITHOUT saving — the user edits + Save writes it once.
+  const prefillFromExample = async (exampleId) => {
+    try {
+      const { data } = await api.get(`/api/examples/${exampleId}`);
+      const d = data.data || {};
+      setResumeData((prev) => ({
+        ...prev,
+        templateId: data.templateId,
+        personalInfo: { ...prev.personalInfo, ...(d.personalInfo || {}) },
+        experience: d.experience || [],
+        education: d.education || [],
+        skills: d.skills || [],
+        projects: d.projects || [],
+        certifications: d.certifications || [],
+        languages: d.languages || [],
+      }));
+    } catch (error) {
+      toast.error('Failed to load example');
+    }
+  };
 
   const fetchResume = async () => {
     try {
@@ -101,6 +140,7 @@ const Editor = () => {
         const response = await api.post('/api/resumes', resumeData);
         navigate(`/editor/${response.data._id}`);
         toast.success('Resume created');
+        track('resume_created', { templateId: effectiveTemplateId });
       }
     } catch (error) {
       toast.error('Failed to save resume');
@@ -115,13 +155,14 @@ const Editor = () => {
 
     toast.loading('Generating PDF...');
     try {
-      const canvas = await html2canvas(element, { scale: 2 });
+      const canvas = await html2canvas(element, { scale: 2, useCORS: true });
       const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF('p', 'mm', 'a4');
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
       pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
       pdf.save(`resume-${resumeData.personalInfo.fullName || 'download'}.pdf`);
+      track('resume_exported', { source: 'editor', templateId: effectiveTemplateId });
       toast.dismiss();
       toast.success('PDF downloaded');
     } catch (error) {
@@ -209,16 +250,14 @@ const Editor = () => {
 
   if (showPayment) {
     return (
-      <Elements stripe={stripePromise}>
-        <PaymentModal
-          templateId={templateId}
-          onSuccess={() => {
-            setShowPayment(false);
-            toast.success('Purchase successful!');
-          }}
-          onCancel={() => navigate('/templates')}
-        />
-      </Elements>
+      <PaymentModal
+        templateId={templateId}
+        onSuccess={() => {
+          setShowPayment(false);
+          toast.success('Purchase successful!');
+        }}
+        onCancel={() => navigate('/templates')}
+      />
     );
   }
 
@@ -412,8 +451,8 @@ const AiEnhance = ({ field, text, context, onAccept }) => {
       const code = err.response?.data?.code;
       if (code === 'AI_NOT_CONFIGURED') {
         toast('✨ AI assistant goes live once the API key is added — coming soon!', { icon: '⏳' });
-      } else if (code === 'AI_LIMIT_REACHED') {
-        toast.error("You've reached your AI usage limit for this period.");
+      } else if (code === 'AI_LIMIT_REACHED' || code === 'QUOTA_EXCEEDED') {
+        // Free-plan AI cap hit — the global UpgradeModal opens via the api.js 402 interceptor.
       } else {
         toast.error(err.response?.data?.error || 'AI request failed');
       }
@@ -468,13 +507,53 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
       {/* Personal Info */}
       <section>
         <h3 className="text-xl font-bold mb-4">Personal Information</h3>
+
+        {/* Profile photo */}
+        <div className="flex items-center gap-4 mb-4">
+          <div className="w-20 h-20 rounded-full overflow-hidden bg-white/50 dark:bg-white/10 border border-white/40 dark:border-white/10 flex items-center justify-center shrink-0">
+            {data.personalInfo.photo
+              ? <img src={data.personalInfo.photo} alt="" className="w-full h-full object-cover" />
+              : <User className="w-8 h-8 text-gray-400" />}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <label className="px-3 py-2 text-sm glass-effect rounded-lg cursor-pointer hover:bg-white/70 dark:hover:bg-white/10 transition-colors">
+              {data.personalInfo.photo ? 'Change photo' : 'Upload photo'}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  try {
+                    const url = await uploadPhoto(file);
+                    updatePersonalInfo('photo', url);
+                  } catch (err) {
+                    toast.error('Could not upload that image');
+                  }
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            {data.personalInfo.photo && (
+              <button
+                type="button"
+                onClick={() => updatePersonalInfo('photo', '')}
+                className="px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors"
+              >
+                Remove
+              </button>
+            )}
+          </div>
+        </div>
+
         <div className="grid gap-4">
           <Field
             placeholder="Full Name"
             value={data.personalInfo.fullName}
             onChange={(e) => updatePersonalInfo('fullName', e.target.value)}
           />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field
               type="email"
               placeholder="Email"
@@ -488,7 +567,7 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
               onChange={(e) => updatePersonalInfo('phone', e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field
               placeholder="Location"
               value={data.personalInfo.location}
@@ -500,7 +579,7 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
               onChange={(e) => updatePersonalInfo('website', e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field
               placeholder="LinkedIn"
               value={data.personalInfo.linkedin}
@@ -872,8 +951,8 @@ const TailorPanel = ({ resume }) => {
       const code = e.response?.data?.code;
       if (code === 'AI_NOT_CONFIGURED') {
         toast('✨ AI tailoring goes live once the API key is added — coming soon!', { icon: '⏳' });
-      } else if (code === 'AI_LIMIT_REACHED') {
-        toast.error("You've reached your AI usage limit for this period.");
+      } else if (code === 'AI_LIMIT_REACHED' || code === 'QUOTA_EXCEEDED') {
+        // Free-plan AI cap hit — the global UpgradeModal opens via the api.js 402 interceptor.
       } else {
         toast.error(e.response?.data?.error || 'AI tailoring failed');
       }
@@ -1205,7 +1284,7 @@ const SharePanel = ({ resumeId }) => {
 
   const publish = async () => {
     setBusy(true);
-    try { await api.post(`/api/resumes/${resumeId}/publish`); await load(); toast.success('Resume published'); }
+    try { await api.post(`/api/resumes/${resumeId}/publish`); await load(); track('hosted_link_published', {}); toast.success('Resume published'); }
     catch (e) { toast.error('Failed to publish'); }
     finally { setBusy(false); }
   };
@@ -1287,69 +1366,169 @@ const SharePanel = ({ resumeId }) => {
   );
 };
 
-// Payment Modal Component
+// Payment Modal — dual gateway, one-time template purchase.
+// India → Razorpay (INR hosted Checkout); International → PayPal (USD SDK buttons). User toggles.
+const TEMPLATE_LABELS = {
+  'premium-1': { name: 'Executive Pro', usd: '$9.99', inr: '₹799' },
+  'premium-2': { name: 'Tech Innovator', usd: '$9.99', inr: '₹799' },
+  'premium-3': { name: 'Designer Elite', usd: '$14.99', inr: '₹1,299' },
+  'premium-4': { name: 'Academic Scholar', usd: '$14.99', inr: '₹1,299' },
+};
+const RAZORPAY_SRC = 'https://checkout.razorpay.com/v1/checkout.js';
+const PAYPAL_SRC = (clientId) => `https://www.paypal.com/sdk/js?client-id=${clientId}&currency=USD`;
+
 const PaymentModal = ({ templateId, onSuccess, onCancel }) => {
-  const stripe = useStripe();
-  const elements = useElements();
+  const { user, updateUser } = useAuth();
+  const [gateway, setGateway] = useState('razorpay'); // 'razorpay' (India) | 'paypal' (International)
   const [processing, setProcessing] = useState(false);
+  const paypalRef = useRef(null);
+  const info = TEMPLATE_LABELS[templateId] || { name: 'Premium template', usd: '', inr: '' };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!stripe || !elements) return;
+  useEffect(() => {
+    track('checkout_started', { kind: 'template', item: templateId });
+  }, [templateId]);
 
+  // India: Razorpay hosted Checkout (UPI / Card / Netbanking / Wallet).
+  const payWithRazorpay = async () => {
     setProcessing(true);
     try {
-      const { data } = await api.post('/api/payments/create-payment-intent', {
-        templateId,
-      });
-
-      const { error, paymentIntent } = await stripe.confirmCardPayment(data.clientSecret, {
-        payment_method: {
-          card: elements.getElement(CardElement),
+      await loadScript(RAZORPAY_SRC);
+      const { data } = await api.post('/api/payments/razorpay/order', { templateId });
+      const rzp = new window.Razorpay({
+        key: data.keyId,
+        order_id: data.orderId,
+        amount: data.amount,
+        currency: data.currency,
+        name: 'ResumeAI',
+        description: info.name,
+        prefill: { name: user?.name || '', email: user?.email || '' },
+        theme: { color: '#0d9488' },
+        handler: async (resp) => {
+          try {
+            const { data: verified } = await api.post('/api/payments/razorpay/verify', {
+              razorpay_order_id: resp.razorpay_order_id,
+              razorpay_payment_id: resp.razorpay_payment_id,
+              razorpay_signature: resp.razorpay_signature,
+            });
+            updateUser({ purchasedTemplates: verified.purchasedTemplates });
+            track('template_purchased', { templateId, gateway: 'razorpay', value: Number(String(info.inr).replace(/[^\d.]/g, '')) || undefined, currency: 'INR' });
+            onSuccess();
+          } catch {
+            toast.error('Payment verification failed');
+          } finally {
+            setProcessing(false);
+          }
         },
+        modal: { ondismiss: () => setProcessing(false) },
       });
-
-      if (error) {
-        toast.error(error.message);
-      } else {
-        await api.post('/api/payments/confirm-purchase', {
-          templateId,
-          paymentIntentId: paymentIntent.id,
-        });
-        onSuccess();
-      }
-    } catch (error) {
-      toast.error('Payment failed');
-    } finally {
+      rzp.on('payment.failed', () => {
+        toast.error('Payment failed');
+        setProcessing(false);
+      });
+      rzp.open();
+    } catch {
+      toast.error('Could not start Razorpay checkout');
       setProcessing(false);
     }
   };
 
+  // International: PayPal JS SDK buttons, rendered when the PayPal tab is active.
+  useEffect(() => {
+    if (gateway !== 'paypal') return;
+    const clientId = import.meta.env.VITE_PAYPAL_CLIENT_ID;
+    if (!clientId) {
+      toast.error('PayPal is not configured');
+      return;
+    }
+    let cancelled = false;
+    loadScript(PAYPAL_SRC(clientId))
+      .then(() => {
+        if (cancelled || !window.paypal || !paypalRef.current) return;
+        paypalRef.current.innerHTML = '';
+        window.paypal
+          .Buttons({
+            style: { color: 'gold', shape: 'pill', label: 'pay' },
+            createOrder: async () => {
+              const { data } = await api.post('/api/payments/paypal/order', { templateId });
+              return data.orderId;
+            },
+            onApprove: async (approval) => {
+              try {
+                const { data: captured } = await api.post('/api/payments/paypal/capture', {
+                  templateId,
+                  orderId: approval.orderID,
+                });
+                updateUser({ purchasedTemplates: captured.purchasedTemplates });
+                track('template_purchased', { templateId, gateway: 'paypal', value: Number(String(info.usd).replace(/[^\d.]/g, '')) || undefined, currency: 'USD' });
+                onSuccess();
+              } catch {
+                toast.error('Payment capture failed');
+              }
+            },
+            onError: () => toast.error('PayPal error'),
+          })
+          .render(paypalRef.current);
+      })
+      .catch(() => toast.error('Could not load PayPal'));
+    return () => {
+      cancelled = true;
+    };
+  }, [gateway, templateId]);
+
   return (
-    <div className="min-h-screen flex items-center justify-center px-6">
+    <div className="min-h-screen flex items-center justify-center px-6 pt-24 pb-20">
       <div className="glass-effect p-8 rounded-3xl max-w-md w-full">
-        <h2 className="text-3xl font-bold mb-6 gradient-text">Complete Purchase</h2>
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="p-4 bg-white/80 dark:bg-white/90 rounded-xl">
-            <CardElement />
-          </div>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={onCancel}
-              className="flex-1 py-3 glass-effect text-gray-700 dark:text-gray-200 rounded-xl font-semibold hover:bg-white/70 dark:hover:bg-white/10 transition-all"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={!stripe || processing}
-              className="flex-1 py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold disabled:opacity-50 transition-colors"
-            >
-              {processing ? 'Processing...' : 'Pay Now'}
-            </button>
-          </div>
-        </form>
+        <h2 className="text-3xl font-bold mb-2 gradient-text">Unlock {info.name}</h2>
+        <p className="text-sm text-gray-600 dark:text-gray-300 mb-6">
+          One-time purchase — yours forever, on every resume.
+        </p>
+
+        {/* Gateway toggle */}
+        <div className="flex gap-2 mb-6 p-1 glass-effect rounded-xl">
+          <button
+            type="button"
+            onClick={() => setGateway('razorpay')}
+            className={`flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all ${
+              gateway === 'razorpay'
+                ? 'bg-teal-600 text-white'
+                : 'text-gray-600 dark:text-gray-300 hover:bg-white/50 dark:hover:bg-white/10'
+            }`}
+          >
+            🇮🇳 India · {info.inr}
+          </button>
+          <button
+            type="button"
+            onClick={() => setGateway('paypal')}
+            className={`flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all ${
+              gateway === 'paypal'
+                ? 'bg-teal-600 text-white'
+                : 'text-gray-600 dark:text-gray-300 hover:bg-white/50 dark:hover:bg-white/10'
+            }`}
+          >
+            🌍 International · {info.usd}
+          </button>
+        </div>
+
+        {gateway === 'razorpay' ? (
+          <button
+            type="button"
+            onClick={payWithRazorpay}
+            disabled={processing}
+            className="w-full py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold disabled:opacity-50 transition-colors"
+          >
+            {processing ? 'Processing…' : `Pay ${info.inr} with Razorpay`}
+          </button>
+        ) : (
+          <div ref={paypalRef} className="min-h-[48px]" />
+        )}
+
+        <button
+          type="button"
+          onClick={onCancel}
+          className="w-full mt-4 py-3 glass-effect text-gray-700 dark:text-gray-200 rounded-xl font-semibold hover:bg-white/70 dark:hover:bg-white/10 transition-all"
+        >
+          Cancel
+        </button>
       </div>
     </div>
   );

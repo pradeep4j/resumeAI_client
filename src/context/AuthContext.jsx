@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import api, { API_URL } from '../utils/api';
+import { track } from '../utils/analytics';
 
 const AuthContext = createContext();
 
@@ -52,6 +53,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('user', JSON.stringify(userData));
     api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
     setUser(userData);
+    track('sign_up', { method: 'password' });
     return userData;
   };
 
@@ -62,11 +64,27 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   };
 
+  // Merge a partial update into the current user and persist it (e.g. purchasedTemplates after a
+  // purchase, or subscription after subscribing) so the UI reflects it without a re-login.
+  const updateUser = (partial) => {
+    setUser((prev) => {
+      const next = { ...(prev || {}), ...partial };
+      localStorage.setItem('user', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const forgotPassword = (email) => api.post('/api/auth/forgot-password', { email });
+  const resetPassword = (token, password) => api.post('/api/auth/reset-password', { token, password });
+
   const value = {
     user,
     login,
     register,
     logout,
+    updateUser,
+    forgotPassword,
+    resetPassword,
     loading,
   };
 

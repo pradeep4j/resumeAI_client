@@ -9,6 +9,9 @@ const PremiumTemplate4 = ({ data }) => {
     <div className="bg-white p-12 font-serif" style={rootStyle}>
       {/* Academic Header */}
       <div className="text-center border-b-4 border-double border-indigo-800 pb-8 mb-8" style={accentBorder}>
+        {data.personalInfo.photo && (
+          <img src={data.personalInfo.photo} crossOrigin="anonymous" alt="" className="w-28 h-28 rounded-full object-cover mx-auto mb-4" />
+        )}
         <h1 className="text-5xl font-bold text-indigo-900 mb-4" style={accentText}>
           {data.personalInfo.fullName || 'Your Name'}
         </h1>

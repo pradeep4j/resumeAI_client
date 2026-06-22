@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /api
+Disallow: /dashboard
+Disallow: /editor
+Disallow: /career-memory
+Disallow: /applications
+Disallow: /interview-prep
+
+Sitemap: https://yourdomain.com/sitemap.xml

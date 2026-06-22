@@ -12,6 +12,8 @@ import PremiumTemplate1 from '../templates/PremiumTemplate1';
 import PremiumTemplate2 from '../templates/PremiumTemplate2';
 import PremiumTemplate3 from '../templates/PremiumTemplate3';
 import PremiumTemplate4 from '../templates/PremiumTemplate4';
+import Seo from '../components/Seo';
+import { track } from '../utils/analytics';
 
 const renderTemplate = (templateId, data) => {
   const props = { data };
@@ -60,13 +62,14 @@ const PublicResume = () => {
     if (!element) return;
     toast.loading('Generating PDF...');
     try {
-      const canvas = await html2canvas(element, { scale: 2 });
+      const canvas = await html2canvas(element, { scale: 2, useCORS: true });
       const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF('p', 'mm', 'a4');
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
       pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
       pdf.save(`resume-${data?.personalInfo?.fullName || 'download'}.pdf`);
+      track('resume_exported', { source: 'public' });
       toast.dismiss();
       toast.success('PDF downloaded');
     } catch (error) {
@@ -95,6 +98,11 @@ const PublicResume = () => {
 
   return (
     <div className="min-h-screen pt-24 pb-16 px-4">
+      <Seo
+        title={data?.personalInfo?.fullName ? `${data.personalInfo.fullName} — Resume` : 'Resume'}
+        description={data?.personalInfo?.summary || 'A resume hosted on ResumeAI.'}
+        noindex
+      />
       <div className="max-w-4xl mx-auto">
         <div className="flex items-center justify-end mb-4">
           <button

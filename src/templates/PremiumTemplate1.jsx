@@ -10,8 +10,10 @@ const PremiumTemplate1 = ({ data }) => {
       {/* Sidebar */}
       <div className="w-1/3 bg-gradient-to-b from-amber-900 to-orange-900 text-white p-8" style={accentSurface}>
         <div className="mb-8">
-          <div className="w-32 h-32 bg-white/20 rounded-full mx-auto mb-4 flex items-center justify-center text-6xl font-bold">
-            {data.personalInfo.fullName?.[0] || 'Y'}
+          <div className="w-32 h-32 bg-white/20 rounded-full mx-auto mb-4 flex items-center justify-center text-6xl font-bold overflow-hidden">
+            {data.personalInfo.photo
+              ? <img src={data.personalInfo.photo} crossOrigin="anonymous" alt="" className="w-full h-full object-cover" />
+              : (data.personalInfo.fullName?.[0] || 'Y')}
           </div>
           <h1 className="text-3xl font-bold text-center">
             {data.personalInfo.fullName || 'Your Name'}
