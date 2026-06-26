@@ -7,8 +7,8 @@ import { track } from '../utils/analytics';
 // Floating "ResumeAI Assistant" chat widget. Self-contained and SAFE:
 // - Only renders for a logged-in user when chat is live (GET /api/ai/status -> { chat: true },
 //   which is gated server-side behind AI_SUGGEST_ENABLED + a configured provider).
-// - The route itself is Pro-gated; a Free user who reaches it gets a 402 and the global
-//   UpgradeModal opens via the api.js interceptor.
+// - Free for any logged-in user, metered like /enhance (Free = monthly AI cap, Pro = unlimited);
+//   hitting the cap returns 402 QUOTA_EXCEEDED and the global UpgradeModal opens via api.js.
 const GREETING = {
   role: 'assistant',
   content: "Hi! I'm the ResumeAI assistant. Ask me about building your resume, picking a template, AI suggestions, or your plan.",
@@ -73,9 +73,9 @@ export default function ChatWidget() {
     } catch (err) {
       const code = err.response?.data?.code;
       let reply;
-      if (code === 'PLAN_UPGRADE_REQUIRED' || code === 'QUOTA_EXCEEDED') {
-        // The global UpgradeModal opens via the api.js 402 interceptor.
-        reply = 'The assistant is part of Pro AI. Upgrade to chat with it.';
+      if (code === 'QUOTA_EXCEEDED' || code === 'PLAN_UPGRADE_REQUIRED') {
+        // Free monthly AI cap reached; the global UpgradeModal opens via the api.js 402 interceptor.
+        reply = "You've reached this month's free AI limit. Upgrade to Pro AI for unlimited chat.";
       } else if (code === 'AI_CHAT_DISABLED' || code === 'AI_NOT_CONFIGURED') {
         reply = 'The assistant is offline right now. Please try again later.';
       } else {
