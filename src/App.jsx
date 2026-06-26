@@ -8,6 +8,7 @@ import Footer from './components/Footer';
 import SiteSeo from './components/SiteSeo';
 import UpgradeModal from './components/UpgradeModal';
 import ConsentBanner from './components/ConsentBanner';
+import ChatWidget from './components/ChatWidget';
 import AdminRoute from './components/AdminRoute';
 import Home from './pages/Home'; // eager for LCP
 import { LEGAL_PAGES } from './config/legal';
@@ -97,6 +98,7 @@ function App() {
             <Footer />
             <UpgradeModal />
             <ConsentBanner />
+            <ChatWidget />
             <Toaster position="top-right" />
           </div>
         </Router>
