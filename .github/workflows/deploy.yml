@@ -1,0 +1,73 @@
+name: Deploy frontend (resume.aipradit.xyz)
+
+# Trigger: every push to main, plus a manual "Run workflow" button in the Actions tab.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never let two frontend deploys run at once; a newer push cancels an in-progress one.
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest          # GitHub-hosted runner
+    steps:
+      # 1) Pull this repo's code onto the runner.
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 2) Install Node 20 (matches the droplet).
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 3) Install deps (npm ci if a lockfile exists, else npm install).
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      # 4) Lint — visible but NON-blocking (won't fail the deploy on style issues).
+      - name: Lint
+        run: npm run lint
+        continue-on-error: true
+
+      # 5) Bake the public VITE_* values into the build (they become part of the JS bundle).
+      #    These come from this repo's Actions secrets. <<'EOF' = no shell expansion of values.
+      - name: Write .env.production
+        run: |
+          cat > .env.production <<'EOF'
+          VITE_API_URL=${{ secrets.VITE_API_URL }}
+          VITE_SITE_URL=${{ secrets.VITE_SITE_URL }}
+          VITE_RAZORPAY_KEY_ID=${{ secrets.VITE_RAZORPAY_KEY_ID }}
+          VITE_PAYPAL_CLIENT_ID=${{ secrets.VITE_PAYPAL_CLIENT_ID }}
+          VITE_PAYPAL_PLAN_ID_PRO=${{ secrets.VITE_PAYPAL_PLAN_ID_PRO }}
+          VITE_GTM_ID=${{ secrets.VITE_GTM_ID }}
+          EOF
+
+      # 6) Build the static site → ./dist (the hard gate: a failed build stops the deploy).
+      - name: Build
+        run: npm run build
+
+      # 7) Load the deploy SSH key and trust the droplet host key.
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ secrets.DROPLET_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      # 8) Push the build to the droplet. --delete keeps the dir clean; only touches /var/www/resume/dist.
+      - name: Deploy dist → /var/www/resume/dist
+        run: |
+          rsync -az --delete -e "ssh -i ~/.ssh/id_ed25519" \
+            dist/ "${{ secrets.DROPLET_USER }}@${{ secrets.DROPLET_HOST }}:/var/www/resume/dist/"
+
+      # 9) Smoke test: the live homepage must return 200.
+      - name: Smoke test
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://resume.aipradit.xyz)
+          echo "Homepage HTTP $code"
+          test "$code" = "200"
