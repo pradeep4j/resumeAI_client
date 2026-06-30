@@ -68,6 +68,6 @@ jobs:
       # 9) Smoke test: the live homepage must return 200.
       - name: Smoke test
         run: |
-          code=$(curl -s -o /dev/null -w '%{http_code}' https://resume.aipradit.xyz)
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://airesume.info)
           echo "Homepage HTTP $code"
           test "$code" = "200"
