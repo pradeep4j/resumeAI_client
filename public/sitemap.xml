@@ -1,18 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Replace yourdomain.com with your real domain before deploy:
-     sed -i 's/yourdomain.com/REALDOMAIN.com/g' client/public/sitemap.xml client/public/robots.txt -->
+<!-- Canonical host: airesume.info (set 2026-06-27). If the domain ever changes, update these <loc>, robots.txt, and the VITE_SITE_URL secret. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://yourdomain.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://yourdomain.com/ai-resume-builder</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://yourdomain.com/ats-friendly-resume-templates</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://yourdomain.com/resume-builder-with-ai-suggestions</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://yourdomain.com/templates</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://yourdomain.com/pricing</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://yourdomain.com/features</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://yourdomain.com/register</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://yourdomain.com/login</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://yourdomain.com/about</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://yourdomain.com/contact</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://yourdomain.com/terms</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://yourdomain.com/privacy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://airesume.info/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://airesume.info/ai-resume-builder</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://airesume.info/ats-friendly-resume-templates</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://airesume.info/resume-builder-with-ai-suggestions</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://airesume.info/templates</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://airesume.info/pricing</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://airesume.info/features</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://airesume.info/register</loc><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://airesume.info/login</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://airesume.info/about</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://airesume.info/contact</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://airesume.info/terms</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://airesume.info/privacy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
 </urlset>
