@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import PasswordInput from '../components/PasswordInput';
 
 export default function ResetPassword() {
   const [params] = useSearchParams();
@@ -37,13 +38,11 @@ export default function ResetPassword() {
           <h1 className="text-3xl font-bold mb-6 gradient-text">Reset password</h1>
           {token ? (
             <form onSubmit={submit} className="space-y-4">
-              <input
-                type="password"
+              <PasswordInput
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="New password (min 8 characters)"
-                className="w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 input-surface transition-all"
               />
               <button type="submit" disabled={loading} className="w-full py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold disabled:opacity-50 transition-colors">
                 {loading ? 'Updating…' : 'Update password'}
