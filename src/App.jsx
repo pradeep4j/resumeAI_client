@@ -9,6 +9,7 @@ import SiteSeo from './components/SiteSeo';
 import UpgradeModal from './components/UpgradeModal';
 import ConsentBanner from './components/ConsentBanner';
 import ChatWidget from './components/ChatWidget';
+import PlanExpiryToast from './components/PlanExpiryToast';
 import AdminRoute from './components/AdminRoute';
 import Home from './pages/Home'; // eager for LCP
 import { LEGAL_PAGES } from './config/legal';
@@ -99,6 +100,7 @@ function App() {
             <UpgradeModal />
             <ConsentBanner />
             <ChatWidget />
+            <PlanExpiryToast />
             <Toaster position="top-right" />
           </div>
         </Router>
