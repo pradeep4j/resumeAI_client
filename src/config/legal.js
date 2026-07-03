@@ -1,7 +1,7 @@
 // Legal pages config. Edit CONTACT_EMAIL/COMPANY, and toggle visibility per page.
 // 3 levels: `enabled` (route mounts in App.jsx) · `showInFooter` (footer link) · sitemap
 // (managed in client/public/sitemap.xml). Kept free of page imports to avoid circular deps.
-export const CONTACT_EMAIL = 'support@yourdomain.com';
+export const CONTACT_EMAIL = 'support@airesume.info';
 export const COMPANY = 'ResumeAI';
 
 export const LEGAL_PAGES = [

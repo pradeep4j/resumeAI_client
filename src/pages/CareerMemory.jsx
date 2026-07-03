@@ -176,9 +176,9 @@ const CareerMemory = () => {
               onChange={(e) => setTemplateId(e.target.value)}
               className="px-3 py-2 rounded-lg input-surface focus:outline-none focus:ring-2 focus:ring-teal-500"
             >
-              <option value="modern">Modern</option>
-              <option value="professional">Professional</option>
-              <option value="creative">Creative</option>
+              <option value="modern" className='text-black'>Modern</option>
+              <option value="professional" className='text-black'>Professional</option>
+              <option value="creative" className='text-black'>Creative</option>
             </select>
           </div>
           <div className="flex items-center gap-3">
