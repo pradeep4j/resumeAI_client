@@ -35,7 +35,7 @@ const PlanCard = ({ p, user, owns, onPreview }) => (
       <span className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/20 opacity-0 group-hover:opacity-100 transition-all">
         <span className="px-3 py-1.5 bg-white/95 text-gray-900 rounded-lg text-sm font-medium flex items-center gap-1.5"><Eye className="w-4 h-4" /> Preview</span>
       </span>
-      <span className="absolute top-3 right-3 text-sm px-3 py-1 rounded-full bg-black/40 backdrop-blur-sm text-white font-semibold">{p.price}</span>
+      <span className="absolute top-3 right-3 text-sm px-3 py-1 rounded-full bg-black/40 backdrop-blur-sm text-white font-semibold">{p.price} once</span>
       {owns(p.id) && (
         <span className="absolute top-3 left-3 text-xs px-2.5 py-1 rounded-full bg-green-500 text-white font-medium flex items-center gap-1"><Check className="w-3 h-3" /> Owned</span>
       )}
@@ -94,7 +94,7 @@ const ProAISection = () => {
       <div className="flex flex-col md:flex-row md:items-center gap-8">
         <div className="flex-1">
           <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-600/10 text-teal-600 dark:text-teal-400 text-xs font-semibold mb-3">
-            <Sparkles className="w-4 h-4" /> Pro AI · most popular
+            <Sparkles className="w-4 h-4" /> Pro AI · monthly subscription
           </span>
           <h2 className="text-3xl font-bold mb-1">
             <span className="gradient-text">$9</span>
@@ -163,10 +163,11 @@ const Pricing = () => {
             <Crown className="w-4 h-4" /> Pricing
           </span>
           <h1 className="text-5xl md:text-6xl font-bold mb-4 leading-tight">
-            Simple, <span className="gradient-text">one-time</span> pricing
+            Simple, <span className="gradient-text">honest</span> pricing
           </h1>
           <p className="text-xl text-gray-600 dark:text-gray-300">
-            Build free forever, or unlock a premium design once and keep it for life.
+            Build free forever, buy a premium design <span className="font-semibold">once</span>, or add
+            unlimited AI with a <span className="font-semibold">monthly</span> Pro plan.
           </p>
         </motion.div>
       </div>
@@ -181,6 +182,24 @@ const Pricing = () => {
           <Link to="/templates">
             <motion.button whileHover={{ scale: 1.04 }} className="px-6 py-3 glass-effect rounded-xl font-semibold">Browse free templates</motion.button>
           </Link>
+        </div>
+
+        {/* Two different things — one-time template vs monthly subscription (removes the confusion) */}
+        <div className="glass-effect rounded-3xl p-6 mb-8">
+          <h2 className="text-lg font-bold text-center mb-4">Two different things — pick what you need</h2>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="p-4 rounded-2xl border border-teal-500/20 bg-teal-500/5">
+              <span className="inline-block text-[11px] font-bold tracking-wider text-teal-600 dark:text-teal-400 mb-1">ONE-TIME · PER DESIGN</span>
+              <p className="font-semibold">Premium templates — $9.99/$14.99 once</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">Pay once for a premium design (custom colors &amp; fonts, template perks). Yours forever — no recurring charge.</p>
+            </div>
+            <div className="p-4 rounded-2xl border border-teal-500/20 bg-teal-500/5">
+              <span className="inline-block text-[11px] font-bold tracking-wider text-teal-600 dark:text-teal-400 mb-1">MONTHLY · UNLIMITED AI</span>
+              <p className="font-semibold">Pro AI — $9/mo</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">A monthly subscription for unlimited AI (writing, tailoring, interview prep) on any template. Cancel anytime.</p>
+            </div>
+          </div>
+          <p className="text-center text-sm text-gray-500 dark:text-gray-400 mt-3">They're independent — buy either, both, or neither. A template purchase is <span className="font-medium">not</span> a subscription.</p>
         </div>
 
         <ProAISection />

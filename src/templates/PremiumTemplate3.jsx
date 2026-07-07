@@ -1,6 +1,9 @@
+import { formatDateRange, formatMonthYear, linkHref, displayUrl } from '../utils/format';
+
 const PremiumTemplate3 = ({ data }) => {
   // Premium customization (optional): accent color + font. Defaults preserve the original look.
   const c = data.customization || {};
+  const p = data.personalInfo || {};
   const rootStyle = c.fontFamily ? { fontFamily: c.fontFamily } : undefined;
   const accentText = c.accentColor ? { color: c.accentColor } : undefined;
   const accentSurface = c.accentColor ? { background: c.accentColor } : undefined;
@@ -13,26 +16,29 @@ const PremiumTemplate3 = ({ data }) => {
         <div className="absolute top-10 right-20 w-32 h-32 bg-red-200 rounded-full -z-10 opacity-40"></div>
 
         <div className="relative z-10 pt-8">
-          {data.personalInfo.photo && (
-            <img src={data.personalInfo.photo} crossOrigin="anonymous" alt="" className="w-24 h-24 rounded-2xl object-cover mb-4 shadow-lg" />
+          {p.photo && (
+            <img src={p.photo} alt="" className="w-24 h-24 rounded-2xl object-cover mb-4 shadow-lg" />
           )}
           <h1 className="text-6xl font-black text-gray-900 mb-3 leading-tight">
-            {data.personalInfo.fullName || 'Your Name'}
+            {p.fullName || 'Your Name'}
           </h1>
           <div className="h-1 w-32 bg-gradient-to-r from-rose-500 to-red-500 mb-4" style={accentSurface}></div>
-          <div className="flex flex-wrap gap-4 text-gray-600">
-            {data.personalInfo.email && <span>✉ {data.personalInfo.email}</span>}
-            {data.personalInfo.phone && <span>☎ {data.personalInfo.phone}</span>}
-            {data.personalInfo.website && <span>🌐 {data.personalInfo.website}</span>}
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-gray-600">
+            {p.email && <a href={linkHref(p.email, 'email')} className="text-gray-600 hover:underline">✉ {p.email}</a>}
+            {p.phone && <a href={linkHref(p.phone, 'phone')} className="text-gray-600 hover:underline">☎ {p.phone}</a>}
+            {p.location && <span>📍 {p.location}</span>}
+            {p.website && <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:underline">🌐 {displayUrl(p.website)}</a>}
+            {p.linkedin && <a href={linkHref(p.linkedin)} target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:underline">🔗 {displayUrl(p.linkedin)}</a>}
+            {p.github && <a href={linkHref(p.github)} target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:underline">💻 {displayUrl(p.github)}</a>}
           </div>
         </div>
       </div>
 
       {/* About */}
-      {data.personalInfo.summary && (
+      {p.summary && (
         <div className="mb-10 bg-gradient-to-r from-rose-50 to-red-50 p-8 rounded-3xl">
           <h2 className="text-3xl font-black text-rose-600 mb-4" style={accentText}>ABOUT ME</h2>
-          <p className="text-gray-700 text-lg leading-relaxed">{data.personalInfo.summary}</p>
+          <p className="text-gray-700 text-lg leading-relaxed">{p.summary}</p>
         </div>
       )}
 
@@ -47,9 +53,11 @@ const PremiumTemplate3 = ({ data }) => {
                 <div key={index} className="mb-6 relative pl-6 border-l-4 border-rose-400">
                   <div className="absolute -left-2 top-2 w-3 h-3 bg-rose-500 rounded-full"></div>
                   <h3 className="text-xl font-black text-gray-900">{exp.position}</h3>
-                  <p className="text-rose-600 font-bold mb-1">{exp.company}</p>
+                  <p className="text-rose-600 font-bold mb-1">
+                    {exp.company}{exp.location ? ` • ${exp.location}` : ''}
+                  </p>
                   <p className="text-sm text-gray-500 mb-2">
-                    {exp.startDate} - {exp.current ? 'Present' : exp.endDate}
+                    {formatDateRange(exp.startDate, exp.endDate, exp.current)}
                   </p>
                   {exp.description && (
                     <p className="text-gray-600 leading-relaxed">{exp.description}</p>
@@ -89,16 +97,26 @@ const PremiumTemplate3 = ({ data }) => {
           <div className="grid grid-cols-2 gap-6">
             {data.projects.map((project, index) => (
               <div key={index} className="bg-gradient-to-br from-rose-50 to-red-50 p-6 rounded-3xl border-2 border-rose-200">
-                <h3 className="text-xl font-black text-gray-900 mb-2">{project.name}</h3>
+                <div className="flex justify-between items-start gap-3">
+                  <h3 className="text-xl font-black text-gray-900 mb-2">{project.name}</h3>
+                  {formatDateRange(project.startDate, project.endDate) && (
+                    <span className="text-xs text-gray-500 whitespace-nowrap">{formatDateRange(project.startDate, project.endDate)}</span>
+                  )}
+                </div>
                 <p className="text-gray-600 mb-3">{project.description}</p>
-                {project.technologies && project.technologies.length > 0 && (
+                {project.technologies && project.technologies.filter(Boolean).length > 0 && (
                   <div className="flex flex-wrap gap-2">
-                    {project.technologies.map((tech, i) => (
+                    {project.technologies.filter(Boolean).map((tech, i) => (
                       <span key={i} className="px-3 py-1 bg-white text-rose-600 rounded-full text-xs font-bold">
                         {tech}
                       </span>
                     ))}
                   </div>
+                )}
+                {project.link && (
+                  <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="inline-block mt-3 text-rose-600 text-sm font-bold hover:underline">
+                    {displayUrl(project.link)}
+                  </a>
                 )}
               </div>
             ))}
@@ -108,15 +126,52 @@ const PremiumTemplate3 = ({ data }) => {
 
       {/* Education */}
       {data.education && data.education.length > 0 && (
-        <div>
+        <div className="mb-10">
           <h2 className="text-3xl font-black text-rose-600 mb-6" style={accentText}>EDUCATION</h2>
           {data.education.map((edu, index) => (
             <div key={index} className="mb-4 bg-gradient-to-r from-rose-50 to-red-50 p-6 rounded-2xl">
-              <h3 className="text-xl font-black text-gray-900">{edu.degree} in {edu.field}</h3>
-              <p className="text-rose-600 font-bold">{edu.institution}</p>
-              <p className="text-gray-600">{edu.endDate}</p>
+              <div className="flex justify-between items-start gap-4">
+                <div>
+                  <h3 className="text-xl font-black text-gray-900">{edu.degree}{edu.field ? ` in ${edu.field}` : ''}</h3>
+                  <p className="text-rose-600 font-bold">{edu.institution}{edu.location ? ` • ${edu.location}` : ''}</p>
+                  {edu.gpa && <p className="text-gray-500 text-sm">GPA: {edu.gpa}</p>}
+                </div>
+                <span className="text-gray-600 whitespace-nowrap">{formatDateRange(edu.startDate, edu.endDate)}</span>
+              </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Certifications */}
+      {data.certifications && data.certifications.length > 0 && (
+        <div className="mb-10">
+          <h2 className="text-3xl font-black text-rose-600 mb-6" style={accentText}>CERTIFICATIONS</h2>
+          <div className="grid grid-cols-2 gap-4">
+            {data.certifications.map((cert, index) => (
+              <div key={index} className="bg-gradient-to-br from-rose-50 to-red-50 p-5 rounded-2xl border-2 border-rose-200">
+                <p className="font-black text-gray-900">{cert.name}</p>
+                {(cert.issuer || cert.date) && (
+                  <p className="text-gray-600 text-sm">{[cert.issuer, formatMonthYear(cert.date)].filter(Boolean).join(', ')}</p>
+                )}
+                {cert.credentialId && <p className="text-gray-400 text-xs">ID: {cert.credentialId}</p>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Languages */}
+      {data.languages && data.languages.length > 0 && (
+        <div>
+          <h2 className="text-3xl font-black text-rose-600 mb-6" style={accentText}>LANGUAGES</h2>
+          <div className="flex flex-wrap gap-3">
+            {data.languages.map((lang, index) => (
+              <span key={index} className="px-4 py-2 bg-gradient-to-br from-rose-100 to-red-100 text-gray-800 rounded-full font-bold">
+                {lang.language}{lang.proficiency ? ` — ${lang.proficiency}` : ''}
+              </span>
+            ))}
+          </div>
         </div>
       )}
     </div>

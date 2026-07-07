@@ -17,12 +17,13 @@ export default function Features() {
         { title: 'Interview prep', body: 'Generate likely questions with STAR-format answers drawn straight from your resume.' },
         { title: 'ATS check', body: 'See exactly what applicant tracking systems extract, with a score and concrete fixes.' },
         { title: 'Hosted resume link', body: 'Publish a shareable public resume page and track recruiter views.' },
-        { title: 'Templates', body: 'Free and premium designs — clean, parseable, and customizable.' },
+        { title: 'Templates', body: 'Three free designs, plus one-time premium unlocks ($9.99/$14.99, yours forever) with custom colors, fonts, and perks.' },
         { title: 'Career Memory', body: 'Keep a fact base of your achievements and generate resumes from it.' },
         { title: 'Pro AI', body: 'An optional monthly subscription for unlimited AI across every feature.' },
       ]}
       faqs={[
         { q: 'Is ResumeAI free?', a: 'Yes — three templates, the full editor, PDF export, and limited AI are free forever.' },
+        { q: 'One-time template vs Pro AI — what\'s the difference?', a: 'A premium template is a one-time purchase of a design ($9.99/$14.99, yours forever). Pro AI is a separate monthly subscription ($9/mo) for unlimited AI. They\'re independent — buy either, both, or neither; a template purchase is not a subscription.' },
         { q: 'Does the AI make things up?', a: 'No — it only rephrases facts already in your resume; it never invents employers, dates, or metrics.' },
         { q: 'What does Pro AI add?', a: 'Unlimited Improve-with-AI, JD tailoring, and interview prep for a low monthly price.' },
       ]}

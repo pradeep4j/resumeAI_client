@@ -1,29 +1,34 @@
+import { formatDateRange, formatMonthYear, linkHref, displayUrl } from '../utils/format';
+
 const ModernTemplate = ({ data }) => {
+  const p = data.personalInfo || {};
   return (
     <div className="bg-white p-12 font-sans">
       {/* Header */}
       <div className="border-b-4 border-blue-600 pb-6 mb-6 flex items-center gap-6">
-        {data.personalInfo.photo && (
-          <img src={data.personalInfo.photo} crossOrigin="anonymous" alt="" className="w-24 h-24 rounded-full object-cover shrink-0" />
+        {p.photo && (
+          <img src={p.photo} alt="" className="w-24 h-24 rounded-full object-cover shrink-0" />
         )}
         <div>
           <h1 className="text-4xl font-bold text-gray-900 mb-2">
-            {data.personalInfo.fullName || 'Your Name'}
+            {p.fullName || 'Your Name'}
           </h1>
-          <div className="flex flex-wrap gap-4 text-sm text-gray-600">
-            {data.personalInfo.email && <span>{data.personalInfo.email}</span>}
-            {data.personalInfo.phone && <span>• {data.personalInfo.phone}</span>}
-            {data.personalInfo.location && <span>• {data.personalInfo.location}</span>}
-            {data.personalInfo.linkedin && <span>• {data.personalInfo.linkedin}</span>}
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600">
+            {p.email && <a href={linkHref(p.email, 'email')} className="text-gray-600 hover:underline">{p.email}</a>}
+            {p.phone && <a href={linkHref(p.phone, 'phone')} className="text-gray-600 hover:underline">{p.phone}</a>}
+            {p.location && <span>{p.location}</span>}
+            {p.website && <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:underline">{displayUrl(p.website)}</a>}
+            {p.linkedin && <a href={linkHref(p.linkedin)} target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:underline">{displayUrl(p.linkedin)}</a>}
+            {p.github && <a href={linkHref(p.github)} target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:underline">{displayUrl(p.github)}</a>}
           </div>
         </div>
       </div>
 
       {/* Summary */}
-      {data.personalInfo.summary && (
+      {p.summary && (
         <div className="mb-6">
           <h2 className="text-xl font-bold text-blue-600 mb-3">PROFESSIONAL SUMMARY</h2>
-          <p className="text-gray-700 leading-relaxed">{data.personalInfo.summary}</p>
+          <p className="text-gray-700 leading-relaxed">{p.summary}</p>
         </div>
       )}
 
@@ -33,13 +38,15 @@ const ModernTemplate = ({ data }) => {
           <h2 className="text-xl font-bold text-blue-600 mb-3">EXPERIENCE</h2>
           {data.experience.map((exp, index) => (
             <div key={index} className="mb-4">
-              <div className="flex justify-between items-start">
+              <div className="flex justify-between items-start gap-4">
                 <div>
                   <h3 className="font-bold text-gray-900">{exp.position}</h3>
-                  <p className="text-gray-700">{exp.company}</p>
+                  <p className="text-gray-700">
+                    {exp.company}{exp.location ? ` • ${exp.location}` : ''}
+                  </p>
                 </div>
-                <span className="text-sm text-gray-600">
-                  {exp.startDate} - {exp.current ? 'Present' : exp.endDate}
+                <span className="text-sm text-gray-600 whitespace-nowrap">
+                  {formatDateRange(exp.startDate, exp.endDate, exp.current)}
                 </span>
               </div>
               {exp.description && (
@@ -56,12 +63,17 @@ const ModernTemplate = ({ data }) => {
           <h2 className="text-xl font-bold text-blue-600 mb-3">EDUCATION</h2>
           {data.education.map((edu, index) => (
             <div key={index} className="mb-3">
-              <div className="flex justify-between items-start">
+              <div className="flex justify-between items-start gap-4">
                 <div>
-                  <h3 className="font-bold text-gray-900">{edu.degree} in {edu.field}</h3>
-                  <p className="text-gray-700">{edu.institution}</p>
+                  <h3 className="font-bold text-gray-900">{edu.degree}{edu.field ? ` in ${edu.field}` : ''}</h3>
+                  <p className="text-gray-700">
+                    {edu.institution}{edu.location ? ` • ${edu.location}` : ''}
+                  </p>
+                  {edu.gpa && <p className="text-gray-600 text-sm">GPA: {edu.gpa}</p>}
                 </div>
-                <span className="text-sm text-gray-600">{edu.endDate}</span>
+                <span className="text-sm text-gray-600 whitespace-nowrap">
+                  {formatDateRange(edu.startDate, edu.endDate)}
+                </span>
               </div>
             </div>
           ))}
@@ -98,10 +110,59 @@ const ModernTemplate = ({ data }) => {
           <h2 className="text-xl font-bold text-blue-600 mb-3">PROJECTS</h2>
           {data.projects.map((project, index) => (
             <div key={index} className="mb-3">
-              <h3 className="font-bold text-gray-900">{project.name}</h3>
-              <p className="text-gray-600 text-sm">{project.description}</p>
+              <div className="flex justify-between items-start gap-4">
+                <h3 className="font-bold text-gray-900">{project.name}</h3>
+                {formatDateRange(project.startDate, project.endDate) && (
+                  <span className="text-sm text-gray-600 whitespace-nowrap">
+                    {formatDateRange(project.startDate, project.endDate)}
+                  </span>
+                )}
+              </div>
+              {project.description && <p className="text-gray-600 text-sm">{project.description}</p>}
+              {project.technologies && project.technologies.filter(Boolean).length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-1">
+                  {project.technologies.filter(Boolean).map((tech, i) => (
+                    <span key={i} className="px-2 py-0.5 bg-blue-50 text-blue-700 rounded text-xs">{tech}</span>
+                  ))}
+                </div>
+              )}
+              {project.link && (
+                <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-sm hover:underline">
+                  {displayUrl(project.link)}
+                </a>
+              )}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Certifications */}
+      {data.certifications && data.certifications.length > 0 && (
+        <div className="mb-6">
+          <h2 className="text-xl font-bold text-blue-600 mb-3">CERTIFICATIONS</h2>
+          {data.certifications.map((cert, index) => (
+            <div key={index} className="mb-2">
+              <span className="font-bold text-gray-900">{cert.name}</span>
+              {(cert.issuer || cert.date) && (
+                <span className="text-gray-600"> — {[cert.issuer, formatMonthYear(cert.date)].filter(Boolean).join(', ')}</span>
+              )}
+              {cert.credentialId && <span className="text-gray-500 text-sm"> (ID: {cert.credentialId})</span>}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Languages */}
+      {data.languages && data.languages.length > 0 && (
+        <div className="mb-6">
+          <h2 className="text-xl font-bold text-blue-600 mb-3">LANGUAGES</h2>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-700">
+            {data.languages.map((lang, index) => (
+              <span key={index}>
+                <span className="font-semibold">{lang.language}</span>{lang.proficiency ? ` — ${lang.proficiency}` : ''}
+              </span>
+            ))}
+          </div>
         </div>
       )}
     </div>

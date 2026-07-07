@@ -5,7 +5,7 @@ import { Save, Download, Eye, EyeOff, Plus, Trash2, Sparkles, Share2, Palette, G
 import api from '../utils/api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
-import { uploadPhoto } from '../utils/uploadPhoto';
+import { compressImage } from '../utils/compressImage';
 import { loadScript } from '../utils/loadScript';
 import { track } from '../utils/analytics';
 import html2canvas from 'html2canvas';
@@ -143,7 +143,12 @@ const Editor = () => {
         track('resume_created', { templateId: effectiveTemplateId });
       }
     } catch (error) {
-      toast.error('Failed to save resume');
+      if (error.response?.data?.code === 'TEMPLATE_PURCHASE_REQUIRED') {
+        toast.error('Unlock this premium template to save your resume');
+        setShowPayment(true);
+      } else {
+        toast.error('Failed to save resume');
+      }
     } finally {
       setSaving(false);
     }
@@ -155,12 +160,25 @@ const Editor = () => {
 
     toast.loading('Generating PDF...');
     try {
-      const canvas = await html2canvas(element, { scale: 2, useCORS: true });
-      const imgData = canvas.toDataURL('image/png');
+      const canvas = await html2canvas(element, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+      // JPEG (not PNG) keeps the file small (~hundreds of KB vs ~17 MB PNG at 2x).
+      const imgData = canvas.toDataURL('image/jpeg', 0.92);
       const pdf = new jsPDF('p', 'mm', 'a4');
       const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+      // Slice the full-height render across as many A4 pages as needed so nothing is clipped
+      // (a single addImage taller than one page previously cut off everything past page 1).
+      let heightLeft = imgHeight;
+      let position = 0;
+      pdf.addImage(imgData, 'JPEG', 0, position, pdfWidth, imgHeight);
+      heightLeft -= pageHeight;
+      while (heightLeft > 0) {
+        position -= pageHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'JPEG', 0, position, pdfWidth, imgHeight);
+        heightLeft -= pageHeight;
+      }
       pdf.save(`resume-${resumeData.personalInfo.fullName || 'download'}.pdf`);
       track('resume_exported', { source: 'editor', templateId: effectiveTemplateId });
       toast.dismiss();
@@ -251,7 +269,7 @@ const Editor = () => {
   if (showPayment) {
     return (
       <PaymentModal
-        templateId={templateId}
+        templateId={effectiveTemplateId}
         onSuccess={() => {
           setShowPayment(false);
           toast.success('Purchase successful!');
@@ -406,6 +424,14 @@ const Field = ({ label, ...props }) => (
   </div>
 );
 
+// Calendar month/year picker. Stores ISO "YYYY-MM"; templates render it as MM/YYYY.
+const MonthField = ({ label, ...props }) => (
+  <div>
+    {label && <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{label}</label>}
+    <input type="month" className={inputClass} {...props} />
+  </div>
+);
+
 const SectionHeader = ({ title, onAdd }) => (
   <div className="flex items-center justify-between mb-4">
     <h3 className="text-xl font-bold">{title}</h3>
@@ -525,11 +551,19 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
+                  if (!file.type.startsWith('image/')) {
+                    toast.error('Please choose an image file');
+                    e.target.value = '';
+                    return;
+                  }
                   try {
-                    const url = await uploadPhoto(file);
-                    updatePersonalInfo('photo', url);
+                    // Store the photo inline as a compressed base64 data-URL — no server
+                    // round-trip, so it renders identically in the editor, live preview,
+                    // PDF export and public link with zero CORS/host dependencies.
+                    const dataUrl = await compressImage(file);
+                    updatePersonalInfo('photo', dataUrl);
                   } catch (err) {
-                    toast.error('Could not upload that image');
+                    toast.error('Could not process that image');
                   }
                   e.target.value = '';
                 }}
@@ -629,13 +663,13 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
               onChange={(e) => updateItem('experience', index, 'location', e.target.value)}
             />
             <div className="grid grid-cols-2 gap-2">
-              <Field
-                placeholder="Start Date (e.g. Jan 2022)"
+              <MonthField
+                label="Start date"
                 value={exp.startDate}
                 onChange={(e) => updateItem('experience', index, 'startDate', e.target.value)}
               />
-              <Field
-                placeholder="End Date"
+              <MonthField
+                label="End date"
                 value={exp.endDate}
                 disabled={exp.current}
                 onChange={(e) => updateItem('experience', index, 'endDate', e.target.value)}
@@ -689,18 +723,19 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
               />
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <Field
-                placeholder="Start Date"
+              <MonthField
+                label="Start date"
                 value={edu.startDate}
                 onChange={(e) => updateItem('education', index, 'startDate', e.target.value)}
               />
-              <Field
-                placeholder="End Date"
+              <MonthField
+                label="End date"
                 value={edu.endDate}
                 onChange={(e) => updateItem('education', index, 'endDate', e.target.value)}
               />
               <Field
-                placeholder="GPA"
+                label="GPA"
+                placeholder="e.g. 3.8"
                 value={edu.gpa}
                 onChange={(e) => updateItem('education', index, 'gpa', e.target.value)}
               />
@@ -763,13 +798,13 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
               onChange={(e) => updateItem('projects', index, 'link', e.target.value)}
             />
             <div className="grid grid-cols-2 gap-2">
-              <Field
-                placeholder="Start Date"
+              <MonthField
+                label="Start date"
                 value={project.startDate}
                 onChange={(e) => updateItem('projects', index, 'startDate', e.target.value)}
               />
-              <Field
-                placeholder="End Date"
+              <MonthField
+                label="End date"
                 value={project.endDate}
                 onChange={(e) => updateItem('projects', index, 'endDate', e.target.value)}
               />
@@ -797,12 +832,13 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <Field
-                placeholder="Date"
+              <MonthField
+                label="Date"
                 value={cert.date}
                 onChange={(e) => updateItem('certifications', index, 'date', e.target.value)}
               />
               <Field
+                label="Credential ID"
                 placeholder="Credential ID"
                 value={cert.credentialId}
                 onChange={(e) => updateItem('certifications', index, 'credentialId', e.target.value)}
@@ -925,6 +961,13 @@ const TailorPanel = ({ resume }) => {
   const [loadingMatch, setLoadingMatch] = useState(false);
   const [loadingAi, setLoadingAi] = useState(false);
   const [creating, setCreating] = useState(false);
+  const resultRef = useRef(null);
+
+  // Tailoring returns a NEW suggested version (not an in-place edit) — scroll to it so the
+  // result isn't missed below the fold when it arrives.
+  useEffect(() => {
+    if (aiResult && resultRef.current) resultRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [aiResult]);
 
   const runMatch = async () => {
     if (!jd.trim()) { toast.error('Paste a job description first'); return; }
@@ -1036,7 +1079,7 @@ const TailorPanel = ({ resume }) => {
 
       {/* AI tailoring result */}
       {aiResult && (
-        <div className="border-t border-white/30 dark:border-white/10 pt-4">
+        <div ref={resultRef} className="border-t border-white/30 dark:border-white/10 pt-4">
           {aiResult.tailoredSummary && (
             <div className="mb-3">
               <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1 uppercase tracking-wide">Tailored summary</p>
@@ -1064,6 +1107,9 @@ const TailorPanel = ({ resume }) => {
           <button onClick={createVariant} disabled={creating} className="px-4 py-2 text-sm bg-teal-600 hover:bg-teal-500 text-white rounded-lg disabled:opacity-50 transition-colors">
             {creating ? 'Creating…' : 'Save as tailored resume'}
           </button>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+            This creates a <span className="font-medium">new resume in your Dashboard</span> — your current resume is left unchanged.
+          </p>
         </div>
       )}
     </div>
@@ -1480,7 +1526,8 @@ const PaymentModal = ({ templateId, onSuccess, onCancel }) => {
       <div className="glass-effect p-8 rounded-3xl max-w-md w-full">
         <h2 className="text-3xl font-bold mb-2 gradient-text">Unlock {info.name}</h2>
         <p className="text-sm text-gray-600 dark:text-gray-300 mb-6">
-          One-time purchase — yours forever, on every resume.
+          <span className="font-semibold">One-time</span> purchase of this template — yours forever, on
+          every resume. This is <span className="font-semibold">not</span> the monthly Pro AI subscription.
         </p>
 
         {/* Gateway toggle */}
