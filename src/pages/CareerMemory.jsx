@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { Save, Plus, Trash2, Brain, FileDown, User } from 'lucide-react';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
-import { uploadPhoto } from '../utils/uploadPhoto';
+import { compressImage } from '../utils/compressImage';
 
 const BLANK = {
   experiences: { company: '', position: '', location: '', startDate: '', endDate: '', current: false, description: '', highlights: [] },
@@ -244,11 +244,16 @@ const CareerMemory = () => {
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
+                      if (!file.type.startsWith('image/')) {
+                        toast.error('Please choose an image file');
+                        e.target.value = '';
+                        return;
+                      }
                       try {
-                        const url = await uploadPhoto(file);
-                        updateContact('photo', url);
+                        const dataUrl = await compressImage(file);
+                        updateContact('photo', dataUrl);
                       } catch (err) {
-                        toast.error('Could not upload that image');
+                        toast.error('Could not process that image');
                       }
                       e.target.value = '';
                     }}
