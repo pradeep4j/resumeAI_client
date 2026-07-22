@@ -165,6 +165,23 @@ const ModernTemplate = ({ data }) => {
           </div>
         </div>
       )}
+
+      {/* Achievements */}
+      {data.achievements && data.achievements.length > 0 && (
+        <div className="mb-6">
+          <h2 className="text-xl font-bold text-blue-600 mb-3">ACHIEVEMENTS</h2>
+          {data.achievements.map((ach, index) => (
+            <div key={index} className="mb-2">
+              <div className="flex justify-between items-start">
+                <span className="font-bold text-gray-900">{ach.title}</span>
+                {ach.date && <span className="text-sm text-gray-600">{formatMonthYear(ach.date)}</span>}
+              </div>
+              {ach.detail && <p className="text-gray-700 text-sm mt-1">{ach.detail}</p>}
+              {ach.metric && <span className="inline-block mt-1 px-2 py-0.5 bg-green-100 text-green-800 rounded text-xs font-semibold">{ach.metric}</span>}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

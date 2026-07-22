@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Save, Plus, Trash2, Brain, FileDown, User } from 'lucide-react';
+import { Save, Plus, Trash2, Brain, FileDown, User, Sparkles } from 'lucide-react';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext';
 import { compressImage } from '../utils/compressImage';
+import CreatableSelect from 'react-select/creatable';
 
 const BLANK = {
   experiences: { company: '', position: '', location: '', startDate: '', endDate: '', current: false, description: '', highlights: [] },
@@ -35,7 +37,14 @@ const inputClass =
 const Field = ({ label, ...props }) => (
   <div>
     {label && <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{label}</label>}
-    <input className={inputClass} {...props} />
+    <input type="text" className={inputClass} {...props} />
+  </div>
+);
+
+const MonthField = ({ label, ...props }) => (
+  <div>
+    {label && <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{label}</label>}
+    <input type="month" className={inputClass} {...props} />
   </div>
 );
 
@@ -63,8 +72,82 @@ const RemoveButton = ({ onClick }) => (
 );
 
 const Card = ({ children }) => (
-  <div className="mb-4 p-4 bg-white/50 dark:bg-white/5 border border-white/40 dark:border-white/10 rounded-xl space-y-2">{children}</div>
+  <div className="mb-4 p-4 bg-white/50 dark:bg-white/5 border border-white/40 dark:border-white/10 rounded-xl space-y-2">{children}  </div>
 );
+
+// "Improve with AI" — grounded rewrite of a single field. Degrades gracefully until the
+// AI key is configured server-side (shows a friendly "coming soon" message).
+const AiEnhance = ({ field, text, context, onAccept, hidden }) => {
+  if (hidden) return null;
+  
+  const [loading, setLoading] = useState(false);
+  const [suggestion, setSuggestion] = useState(null);
+
+  const run = async () => {
+    if (!text || !text.trim()) {
+      toast.error('Write something first, then improve it with AI', {
+        style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
+      });
+      return;
+    }
+    setLoading(true);
+    setSuggestion(null);
+    try {
+      const { data } = await api.post('/api/ai/enhance', { field, text, context });
+      setSuggestion(data.result);
+    } catch (err) {
+      const code = err.response?.data?.code;
+      if (code === 'AI_NOT_CONFIGURED') {
+        toast('✨ AI assistant goes live once the API key is added — coming soon!', { icon: '⏳' });
+      } else if (code === 'AI_LIMIT_REACHED' || code === 'QUOTA_EXCEEDED') {
+        // Free-plan AI cap hit — the global UpgradeModal opens via the api.js 402 interceptor.
+      } else {
+        toast.error(err.response?.data?.error || 'AI request failed', {
+          style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
+        });
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={run}
+        disabled={loading}
+        className="inline-flex items-center gap-1 text-xs font-semibold text-teal-600 dark:text-teal-400 hover:text-teal-500 disabled:opacity-50 transition-colors mt-2"
+      >
+        <Sparkles className="w-3.5 h-3.5" />
+        {loading ? 'Thinking…' : 'Improve with AI'}
+      </button>
+
+      {suggestion && (
+        <div className="mt-2 p-3 rounded-lg border border-teal-500/30 bg-teal-500/5">
+          <p className="text-xs font-semibold text-teal-600 dark:text-teal-400 mb-1">AI suggestion</p>
+          <p className="text-sm text-gray-700 dark:text-gray-200 whitespace-pre-wrap">{suggestion}</p>
+          <div className="flex gap-2 mt-2">
+            <button
+              type="button"
+              onClick={() => { onAccept(suggestion); setSuggestion(null); toast.success('Applied', { style: { background: '#dcfce3', color: '#166534', border: '1px solid #4ade80' } }); }}
+              className="px-3 py-1 text-xs bg-teal-600 hover:bg-teal-500 text-white rounded-md transition-colors"
+            >
+              Accept
+            </button>
+            <button
+              type="button"
+              onClick={() => setSuggestion(null)}
+              className="px-3 py-1 text-xs glass-effect rounded-md text-gray-700 dark:text-gray-200"
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const CareerMemory = () => {
   const navigate = useNavigate();
@@ -73,6 +156,17 @@ const CareerMemory = () => {
   const [saving, setSaving] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [templateId, setTemplateId] = useState('modern');
+  const [plan, setPlan] = useState('free');
+  const { user } = useAuth();
+  const isPro = plan === 'pro' || user?.subscription?.plan === 'pro';
+
+  useEffect(() => {
+    let alive = true;
+    api.get('/api/billing/me')
+      .then(({ data }) => { if (alive) setPlan(data?.subscription?.plan || 'free'); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   useEffect(() => {
     fetchMemory();
@@ -115,28 +209,55 @@ const CareerMemory = () => {
   const updateLinesField = (section, index, field, raw) =>
     updateItem(section, index, field, raw.split('\n'));
 
+  const validate = () => {
+    if (memory.experiences.length === 0 || memory.education.length === 0 || memory.skills.length === 0 || memory.projects.length === 0) {
+      toast.error('At least one Experience, Education, Skill, and Project is mandatory', {
+        style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
+      });
+      return false;
+    }
+    return true;
+  };
+
   const save = async () => {
+    if (!validate()) return;
     setSaving(true);
     try {
       const { data } = await api.put('/api/career-memory', memory);
       setMemory({ ...EMPTY_MEMORY, ...data, contact: { ...EMPTY_MEMORY.contact, ...(data.contact || {}) } });
-      toast.success('Career memory saved');
+      toast.success('Career memory saved', {
+        style: { background: '#dcfce3', color: '#166534', border: '1px solid #4ade80' }
+      });
     } catch (error) {
-      toast.error('Failed to save career memory');
+      toast.error('Failed to save career memory', {
+        style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
+      });
     } finally {
       setSaving(false);
     }
   };
 
   const generateResume = async () => {
+    if (!validate()) return;
+    if (!isPro) {
+      toast.error('AI Resume Generation requires a Pro subscription', {
+        style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
+      });
+      navigate('/pricing');
+      return;
+    }
     setGenerating(true);
     try {
       await api.put('/api/career-memory', memory); // persist latest before generating
       const { data } = await api.post('/api/career-memory/generate-resume', { templateId });
-      toast.success('Resume generated from your career memory');
+      toast.success('Resume generated from your career memory', {
+        style: { background: '#dcfce3', color: '#166534', border: '1px solid #4ade80' }
+      });
       navigate(`/editor/${data._id}`);
     } catch (error) {
-      toast.error('Failed to generate resume');
+      toast.error('Failed to generate resume', {
+        style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
+      });
     } finally {
       setGenerating(false);
     }
@@ -196,9 +317,11 @@ const CareerMemory = () => {
               whileTap={{ scale: 0.96 }}
               onClick={generateResume}
               disabled={generating}
-              className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-medium flex items-center gap-2 disabled:opacity-50 transition-colors"
+              className={`px-4 py-2 text-white rounded-xl font-medium flex items-center gap-2 transition-colors bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 disabled:opacity-50`}
             >
-              <FileDown className="w-4 h-4" /> {generating ? 'Generating…' : 'Generate Resume'}
+              <FileDown className="w-4 h-4" /> 
+              {generating ? 'Generating…' : 'Generate Resume'}
+              <span className="text-xs bg-white/20 px-1.5 py-0.5 rounded-md ml-1">PRO</span>
             </motion.button>
           </div>
         </div>
@@ -219,6 +342,13 @@ const CareerMemory = () => {
                 value={memory.summary}
                 onChange={(e) => updateTop('summary', e.target.value)}
                 className={`${inputClass} min-h-[90px]`}
+              />
+              <AiEnhance
+                field="summary"
+                text={memory.summary}
+                context={memory.headline || ''}
+                onAccept={(v) => updateTop('summary', v)}
+                hidden={!isPro}
               />
             </div>
           </section>
@@ -284,32 +414,6 @@ const CareerMemory = () => {
             </div>
           </section>
 
-          {/* Achievements — the brag bank */}
-          <section>
-            <SectionHeader
-              title="Achievements"
-              hint="Your brag bank: measurable wins you can reuse in any resume."
-              onAdd={() => addItem('achievements')}
-            />
-            {memory.achievements.map((a, index) => (
-              <Card key={index}>
-                <Field placeholder="Title (e.g. Cut API latency)" value={a.title} onChange={(e) => updateItem('achievements', index, 'title', e.target.value)} />
-                <textarea
-                  placeholder="Detail — what you did and the context"
-                  value={a.detail}
-                  onChange={(e) => updateItem('achievements', index, 'detail', e.target.value)}
-                  className={`${inputClass} min-h-[60px]`}
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <Field placeholder="Metric (e.g. -40% p95)" value={a.metric} onChange={(e) => updateItem('achievements', index, 'metric', e.target.value)} />
-                  <Field placeholder="Date" value={a.date} onChange={(e) => updateItem('achievements', index, 'date', e.target.value)} />
-                </div>
-                <Field placeholder="Tags (comma separated)" value={(a.tags || []).join(', ')} onChange={(e) => updateListField('achievements', index, 'tags', e.target.value)} />
-                <RemoveButton onClick={() => removeItem('achievements', index)} />
-              </Card>
-            ))}
-          </section>
-
           {/* Experience */}
           <section>
             <SectionHeader title="Experience" onAdd={() => addItem('experiences')} />
@@ -321,8 +425,8 @@ const CareerMemory = () => {
                 </div>
                 <Field placeholder="Location" value={exp.location} onChange={(e) => updateItem('experiences', index, 'location', e.target.value)} />
                 <div className="grid grid-cols-2 gap-2">
-                  <Field placeholder="Start Date" value={exp.startDate} onChange={(e) => updateItem('experiences', index, 'startDate', e.target.value)} />
-                  <Field placeholder="End Date" value={exp.endDate} disabled={exp.current} onChange={(e) => updateItem('experiences', index, 'endDate', e.target.value)} />
+                  <MonthField label="Start Date" value={exp.startDate} onChange={(e) => updateItem('experiences', index, 'startDate', e.target.value)} />
+                  <MonthField label="End Date" value={exp.endDate} disabled={exp.current} onChange={(e) => updateItem('experiences', index, 'endDate', e.target.value)} />
                 </div>
                 <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
                   <input type="checkbox" checked={!!exp.current} onChange={(e) => updateItem('experiences', index, 'current', e.target.checked)} />
@@ -356,8 +460,8 @@ const CareerMemory = () => {
                   <Field placeholder="Field" value={edu.field} onChange={(e) => updateItem('education', index, 'field', e.target.value)} />
                 </div>
                 <div className="grid grid-cols-3 gap-2">
-                  <Field placeholder="Start" value={edu.startDate} onChange={(e) => updateItem('education', index, 'startDate', e.target.value)} />
-                  <Field placeholder="End" value={edu.endDate} onChange={(e) => updateItem('education', index, 'endDate', e.target.value)} />
+                  <MonthField label="Start Date" value={edu.startDate} onChange={(e) => updateItem('education', index, 'startDate', e.target.value)} />
+                  <MonthField label="End Date" value={edu.endDate} onChange={(e) => updateItem('education', index, 'endDate', e.target.value)} />
                   <Field placeholder="GPA" value={edu.gpa} onChange={(e) => updateItem('education', index, 'gpa', e.target.value)} />
                 </div>
                 <RemoveButton onClick={() => removeItem('education', index)} />
@@ -370,8 +474,35 @@ const CareerMemory = () => {
             <SectionHeader title="Skills" onAdd={() => addItem('skills')} />
             {memory.skills.map((skill, index) => (
               <Card key={index}>
-                <Field placeholder="Category (e.g. Languages)" value={skill.category} onChange={(e) => updateItem('skills', index, 'category', e.target.value)} />
-                <Field placeholder="Skills (comma separated)" value={(skill.items || []).join(', ')} onChange={(e) => updateListField('skills', index, 'items', e.target.value)} />
+                <Field placeholder="Category (e.g. Frontend)" value={skill.category} onChange={(e) => updateItem('skills', index, 'category', e.target.value)} />
+                <div className="mt-2">
+                  <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Skills (max 8)</label>
+                  <CreatableSelect
+                    isMulti
+                    value={(skill.items || []).map(s => ({ label: s, value: s }))}
+                    onChange={(newValue) => {
+                      if (newValue.length > 8) {
+                        toast.error('Maximum 8 skills allowed per category', {
+                          style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
+                        });
+                        return;
+                      }
+                      updateItem('skills', index, 'items', newValue.map(item => item.value));
+                    }}
+                    placeholder="Type a skill and press Enter..."
+                    className="text-sm text-gray-900"
+                    styles={{
+                      control: (baseStyles) => ({
+                        ...baseStyles,
+                        backgroundColor: 'transparent',
+                        borderColor: 'rgba(156, 163, 175, 0.3)',
+                        borderRadius: '0.75rem',
+                        padding: '2px',
+                        boxShadow: 'none',
+                      })
+                    }}
+                  />
+                </div>
                 <RemoveButton onClick={() => removeItem('skills', index)} />
               </Card>
             ))}
@@ -406,10 +537,36 @@ const CareerMemory = () => {
                   <Field placeholder="Issuer" value={cert.issuer} onChange={(e) => updateItem('certifications', index, 'issuer', e.target.value)} />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <Field placeholder="Date" value={cert.date} onChange={(e) => updateItem('certifications', index, 'date', e.target.value)} />
+                  <Field type="month" label="Date" value={cert.date} onChange={(e) => updateItem('certifications', index, 'date', e.target.value)} />
                   <Field placeholder="Credential ID" value={cert.credentialId} onChange={(e) => updateItem('certifications', index, 'credentialId', e.target.value)} />
                 </div>
                 <RemoveButton onClick={() => removeItem('certifications', index)} />
+              </Card>
+            ))}
+          </section>
+
+          {/* Achievements — the brag bank */}
+          <section>
+            <SectionHeader
+              title="Achievements"
+              hint="Your brag bank: measurable wins you can reuse in any resume."
+              onAdd={() => addItem('achievements')}
+            />
+            {memory.achievements.map((a, index) => (
+              <Card key={index}>
+                <Field placeholder="Title (e.g. Cut API latency)" value={a.title} onChange={(e) => updateItem('achievements', index, 'title', e.target.value)} />
+                <textarea
+                  placeholder="Detail — what you did and the context"
+                  value={a.detail}
+                  onChange={(e) => updateItem('achievements', index, 'detail', e.target.value)}
+                  className={`${inputClass} min-h-[60px]`}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <Field placeholder="Metric (e.g. -40% p95)" value={a.metric} onChange={(e) => updateItem('achievements', index, 'metric', e.target.value)} />
+                  <Field type="month" label="Date" value={a.date} onChange={(e) => updateItem('achievements', index, 'date', e.target.value)} />
+                </div>
+                <Field placeholder="Tags (comma separated)" value={(a.tags || []).join(', ')} onChange={(e) => updateListField('achievements', index, 'tags', e.target.value)} />
+                <RemoveButton onClick={() => removeItem('achievements', index)} />
               </Card>
             ))}
           </section>

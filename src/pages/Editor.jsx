@@ -26,6 +26,7 @@ const BLANK = {
   projects: { name: '', description: '', technologies: [], link: '', startDate: '', endDate: '' },
   certifications: { name: '', issuer: '', date: '', credentialId: '' },
   languages: { language: '', proficiency: '' },
+  achievements: { title: '', detail: '', metric: '', date: '' },
 };
 
 const Editor = () => {
@@ -64,6 +65,7 @@ const Editor = () => {
     projects: [],
     certifications: [],
     languages: [],
+    achievements: [],
     customization: { accentColor: '', fontFamily: '' },
   });
 
@@ -115,6 +117,7 @@ const Editor = () => {
         projects: d.projects || [],
         certifications: d.certifications || [],
         languages: d.languages || [],
+        achievements: d.achievements || [],
       }));
     } catch (error) {
       toast.error('Failed to load example');
@@ -130,7 +133,16 @@ const Editor = () => {
     }
   };
 
+  const validate = () => {
+    if (resumeData.experience.length === 0 || resumeData.education.length === 0 || resumeData.skills.length === 0 || resumeData.projects.length === 0) {
+      toast.error('At least one Experience, Education, Skill, and Project is mandatory');
+      return false;
+    }
+    return true;
+  };
+
   const saveResume = async () => {
+    if (!validate()) return;
     setSaving(true);
     try {
       if (id) {
@@ -160,30 +172,23 @@ const Editor = () => {
 
     toast.loading('Generating PDF...');
     try {
-      const canvas = await html2canvas(element, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
-      // JPEG (not PNG) keeps the file small (~hundreds of KB vs ~17 MB PNG at 2x).
-      const imgData = canvas.toDataURL('image/jpeg', 0.92);
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
-      // Slice the full-height render across as many A4 pages as needed so nothing is clipped
-      // (a single addImage taller than one page previously cut off everything past page 1).
-      let heightLeft = imgHeight;
-      let position = 0;
-      pdf.addImage(imgData, 'JPEG', 0, position, pdfWidth, imgHeight);
-      heightLeft -= pageHeight;
-      while (heightLeft > 0) {
-        position -= pageHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, 'JPEG', 0, position, pdfWidth, imgHeight);
-        heightLeft -= pageHeight;
-      }
-      pdf.save(`resume-${resumeData.personalInfo.fullName || 'download'}.pdf`);
+      await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
+      const opt = {
+        margin:       [0, 0, 0, 0], // margins are handled by the template's padding
+        filename:     `resume-${resumeData.personalInfo.fullName || 'download'}.pdf`,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+        jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' },
+        pagebreak:    { mode: 'css', avoid: ['div', 'h2', 'h3', 'p', 'span'] }
+      };
+
+      await window.html2pdf().set(opt).from(element).save();
+      
       track('resume_exported', { source: 'editor', templateId: effectiveTemplateId });
       toast.dismiss();
       toast.success('PDF downloaded');
     } catch (error) {
+      console.error(error);
       toast.dismiss();
       toast.error('PDF generation failed');
     }
@@ -328,15 +333,17 @@ const Editor = () => {
               ATS Check
             </motion.button>
 
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => setShowTailor((s) => !s)}
-              className="px-4 py-2 glass-effect rounded-xl font-medium flex items-center gap-2"
-            >
-              <Target className="w-4 h-4" />
-              Tailor to Job
-            </motion.button>
+            {!isPremium && (
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setShowTailor((s) => !s)}
+                className="px-4 py-2 glass-effect rounded-xl font-medium flex items-center gap-2"
+              >
+                <Target className="w-4 h-4" />
+                Tailor to Job
+              </motion.button>
+            )}
 
             <motion.button
               whileHover={{ scale: 1.05 }}
@@ -393,6 +400,7 @@ const Editor = () => {
               updateItem={updateItem}
               removeItem={removeItem}
               updateListField={updateListField}
+              isPremium={isPremium}
             />
           </div>
 
@@ -400,7 +408,7 @@ const Editor = () => {
           {showPreview && (
             <div className="sticky top-28">
               <div className="bg-white rounded-3xl shadow-2xl overflow-hidden">
-                <div id="resume-preview" className="min-h-[1000px]">
+                <div id="resume-preview" className="bg-white">
                   {renderTemplate()}
                 </div>
               </div>
@@ -459,7 +467,9 @@ const Card = ({ children }) => (
 
 // "Improve with AI" — grounded rewrite of a single field. Degrades gracefully until the
 // AI key is configured server-side (shows a friendly "coming soon" message).
-const AiEnhance = ({ field, text, context, onAccept }) => {
+const AiEnhance = ({ field, text, context, onAccept, hidden }) => {
+  if (hidden) return null;
+  
   const [loading, setLoading] = useState(false);
   const [suggestion, setSuggestion] = useState(null);
 
@@ -527,7 +537,7 @@ const AiEnhance = ({ field, text, context, onAccept }) => {
 
 // ---- Editor Form ------------------------------------------------------------------
 
-const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem, updateListField }) => {
+const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem, updateListField, isPremium }) => {
   return (
     <div className="space-y-8">
       {/* Personal Info */}
@@ -636,6 +646,7 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
             text={data.personalInfo.summary}
             context={data.experience?.[0]?.position || ''}
             onAccept={(v) => updatePersonalInfo('summary', v)}
+            hidden={isPremium}
           />
         </div>
       </section>
@@ -694,6 +705,7 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
               text={exp.description}
               context={`${exp.position || ''}${exp.company ? ' at ' + exp.company : ''}`.trim()}
               onAccept={(v) => updateItem('experience', index, 'description', v)}
+              hidden={isPremium}
             />
             <RemoveButton onClick={() => removeItem('experience', index)} />
           </Card>
@@ -786,6 +798,7 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
               text={project.description}
               context={project.name || ''}
               onAccept={(v) => updateItem('projects', index, 'description', v)}
+              hidden={isPremium}
             />
             <Field
               placeholder="Technologies (comma separated)"
@@ -867,6 +880,38 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
               />
             </div>
             <RemoveButton onClick={() => removeItem('languages', index)} />
+          </Card>
+        ))}
+      </section>
+
+      {/* Achievements */}
+      <section>
+        <SectionHeader title="Achievements" onAdd={() => addItem('achievements')} />
+        {data.achievements?.map((ach, index) => (
+          <Card key={index}>
+            <Field
+              placeholder="Title (e.g. Employee of the Month)"
+              value={ach.title}
+              onChange={(e) => updateItem('achievements', index, 'title', e.target.value)}
+            />
+            <Field
+              placeholder="Detail"
+              value={ach.detail}
+              onChange={(e) => updateItem('achievements', index, 'detail', e.target.value)}
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <Field
+                placeholder="Metric (e.g. +20% Revenue)"
+                value={ach.metric}
+                onChange={(e) => updateItem('achievements', index, 'metric', e.target.value)}
+              />
+              <MonthField
+                label="Date"
+                value={ach.date}
+                onChange={(e) => updateItem('achievements', index, 'date', e.target.value)}
+              />
+            </div>
+            <RemoveButton onClick={() => removeItem('achievements', index)} />
           </Card>
         ))}
       </section>

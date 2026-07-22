@@ -30,7 +30,9 @@ const InterviewPrep = () => {
         setResumes(data);
         if (data.length) setResumeId(data[0]._id);
       } catch (error) {
-        toast.error('Failed to load resumes');
+        toast.error('Failed to load resumes', {
+          style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
+        });
       } finally {
         setLoading(false);
       }
@@ -39,7 +41,12 @@ const InterviewPrep = () => {
 
   const generate = async () => {
     const resume = resumes.find((r) => r._id === resumeId);
-    if (!resume) { toast.error('Select a resume first'); return; }
+    if (!resume) { 
+      toast.error('Select a resume first', {
+        style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
+      }); 
+      return; 
+    }
     setGenerating(true);
     setResult(null);
     try {
@@ -52,7 +59,9 @@ const InterviewPrep = () => {
       } else if (code === 'AI_LIMIT_REACHED' || code === 'QUOTA_EXCEEDED') {
         // Free-plan AI cap hit — the global UpgradeModal opens via the api.js 402 interceptor.
       } else {
-        toast.error(err.response?.data?.error || 'Failed to generate interview prep');
+        toast.error(err.response?.data?.error || 'Failed to generate interview prep', {
+          style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
+        });
       }
     } finally {
       setGenerating(false);
@@ -100,7 +109,7 @@ const InterviewPrep = () => {
             <div className="glass-effect p-5 rounded-2xl mb-6">
               <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Resume</label>
               <select value={resumeId} onChange={(e) => setResumeId(e.target.value)} className={`${inputClass} mb-3`}>
-                {resumes.map((r) => <option key={r._id} value={r._id}>{resumeLabel(r)}</option>)}
+                {resumes.map((r) => <option key={r._id} value={r._id} className='text-black'>{resumeLabel(r)}</option>)}
               </select>
 
               <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Job description (optional)</label>

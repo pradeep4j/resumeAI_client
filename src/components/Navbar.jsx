@@ -46,6 +46,7 @@ const Navbar = () => {
     { to: '/interview-prep', label: 'Interview' },
     { to: '/account/api-keys', label: 'API Keys' },
     { to: '/account/brand-kit', label: 'Brand Kit' },
+    // { to: '/account/settings', label: 'Settings' },
     ...(isAdmin ? [{ to: '/admin', label: 'Admin' }] : []),
   ];
 

@@ -196,7 +196,7 @@ const Pricing = () => {
             <div className="p-4 rounded-2xl border border-teal-500/20 bg-teal-500/5">
               <span className="inline-block text-[11px] font-bold tracking-wider text-teal-600 dark:text-teal-400 mb-1">MONTHLY · UNLIMITED AI</span>
               <p className="font-semibold">Pro AI — $9/mo</p>
-              <p className="text-sm text-gray-600 dark:text-gray-300">A monthly subscription for unlimited AI (writing, tailoring, interview prep) on any template. Cancel anytime.</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">A monthly subscription that unlocks <span className="font-medium text-amber-600 dark:text-amber-500">Unlimited AI RAG Power (Career Memory, Interviews)</span> across every single template. Cancel anytime.</p>
             </div>
           </div>
           <p className="text-center text-sm text-gray-500 dark:text-gray-400 mt-3">They're independent — buy either, both, or neither. A template purchase is <span className="font-medium">not</span> a subscription.</p>

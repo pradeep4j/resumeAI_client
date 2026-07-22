@@ -31,6 +31,7 @@ const Features = lazy(() => import('./pages/Features'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const ApiKeys = lazy(() => import('./pages/account/ApiKeys'));
 const BrandKit = lazy(() => import('./pages/account/BrandKit'));
+const Settings = lazy(() => import('./pages/account/Settings'));
 const AiResumeBuilder = lazy(() => import('./pages/landing/AiResumeBuilder'));
 const AtsFriendlyTemplates = lazy(() => import('./pages/landing/AtsFriendlyTemplates'));
 const ResumeBuilderAiSuggestions = lazy(() => import('./pages/landing/ResumeBuilderAiSuggestions'));
@@ -91,9 +92,10 @@ function App() {
                 <Route path="/applications" element={<PrivateRoute><Applications /></PrivateRoute>} />
                 <Route path="/interview-prep" element={<PrivateRoute><InterviewPrep /></PrivateRoute>} />
                 <Route path="/editor/:id?" element={<PrivateRoute><Editor /></PrivateRoute>} />
-                <Route path="/admin" element={<PrivateRoute><AdminRoute><AdminDashboard /></AdminRoute></PrivateRoute>} />
                 <Route path="/account/api-keys" element={<PrivateRoute><ApiKeys /></PrivateRoute>} />
                 <Route path="/account/brand-kit" element={<PrivateRoute><BrandKit /></PrivateRoute>} />
+                <Route path="/account/settings" element={<PrivateRoute><Settings /></PrivateRoute>} />
+                <Route path="/admin/*" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
               </Routes>
             </Suspense>
             <Footer />
