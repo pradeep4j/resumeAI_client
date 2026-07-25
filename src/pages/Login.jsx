@@ -14,20 +14,24 @@ const Login = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const candidate = params.get('next') || '';
-  const next = candidate.startsWith('/') && !candidate.startsWith('//') ? candidate : '/dashboard';
+  const next = candidate.startsWith('/') && !candidate.startsWith('//') ? candidate : (user?.isAdmin ? '/admin' : '/dashboard');
   const nextQuery = next !== '/dashboard' ? `?next=${encodeURIComponent(next)}` : '';
 
-  // Already signed in → don't show the login form.
-  if (user) return <Navigate to={next} replace />;
+  // Already signed in → don't show the login form, navigate to role's home
+  if (user) {
+    const target = user.isAdmin ? '/admin' : (next.startsWith('/admin') ? '/dashboard' : next);
+    return <Navigate to={target} replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      await login(email, password);
+      const loggedInUser = await login(email, password);
       toast.success('Welcome back!');
-      navigate(next);
+      const target = loggedInUser?.isAdmin ? '/admin' : (next.startsWith('/admin') ? '/dashboard' : next);
+      navigate(target);
     } catch (error) {
       toast.error(error.response?.data?.error || 'Login failed');
     } finally {

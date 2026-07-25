@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, LogOut, User, Sun, Moon, Menu, X, ChevronDown } from 'lucide-react';
+import { FileText, LogOut, User, Sun, Moon, Menu, X, ChevronDown, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useIsAdmin } from '../hooks/useIsAdmin';
@@ -14,9 +14,12 @@ const Navbar = () => {
   const { theme, toggleTheme } = useTheme();
   const { isAdmin } = useIsAdmin();
   const navigate = useNavigate();
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false); // desktop user dropdown (slides down)
   const [panelOpen, setPanelOpen] = useState(false); // mobile panel (slides down)
   const menuRef = useRef(null);
+
+  const isAdminPage = location.pathname.startsWith('/admin');
 
   const handleLogout = () => {
     setMenuOpen(false);
@@ -64,6 +67,51 @@ const Navbar = () => {
   const desktopLinkCls = 'text-gray-700 dark:text-gray-200 hover:text-teal-600 dark:hover:text-teal-400 font-medium transition-colors';
   const itemCls = 'flex items-center gap-2 px-3 py-2.5 rounded-xl text-gray-700 dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/10 font-medium transition-colors';
 
+  // Dedicated Admin Header when viewing /admin routes
+  if (isAdminPage) {
+    return (
+      <nav className="fixed top-0 left-0 right-0 z-50 glass-effect border-b border-teal-500/20 bg-slate-900/90 backdrop-blur-xl text-white">
+        <div className="max-w-7xl mx-auto px-6 py-3.5">
+          <div className="flex items-center justify-between gap-3">
+            {/* Admin Brand */}
+            <div className="flex items-center gap-3">
+              <Link to="/admin" className="flex items-center gap-2">
+                <div className="p-2 bg-teal-600 rounded-xl">
+                  <ShieldCheck className="w-6 h-6 text-white" />
+                </div>
+                <span className="text-xl font-bold gradient-text">ResumeAI</span>
+              </Link>
+              <span className="px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30">
+                Admin Console
+              </span>
+            </div>
+
+            {/* Admin Controls */}
+            <div className="flex items-center gap-4">
+              <ThemeToggle />
+
+              {user ? (
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-medium text-gray-300 hidden md:inline">
+                    {user.name} <span className="text-teal-400 text-xs">(Admin)</span>
+                  </span>
+                  <button
+                    onClick={handleLogout}
+                    className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded-xl border border-red-500/20 transition-all"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Logout</span>
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </nav>
+    );
+  }
+
+  // Exact normal user Navbar (100% untouched)
   return (
     <>
       <nav className="fixed top-0 left-0 right-0 z-50 glass-effect border-b border-white/20 dark:border-white/10">

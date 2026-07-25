@@ -52,11 +52,19 @@ const Spinner = () => (
 const PrivateRoute = ({ children }) => {
   const { user, loading } = useAuth();
   const location = useLocation();
-  // Wait for auth to hydrate from localStorage before deciding — otherwise the first render
-  // (user still null) would wrongly redirect a logged-in user to /login. Carry ?next= so the
-  // user returns to where they were headed after signing in.
+
   if (loading) return <Spinner />;
-  return user ? children : <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+
+  if (!user) {
+    return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  }
+
+  // Security Wall: Admin accounts are confined to /admin and cannot access user app routes
+  if (user.isAdmin) {
+    return <Navigate to="/admin" replace />;
+  }
+
+  return children;
 };
 
 function App() {
