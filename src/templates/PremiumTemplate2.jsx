@@ -23,7 +23,7 @@ const PremiumTemplate2 = ({ data }) => {
           {p.email && <a href={linkHref(p.email, 'email')} className="text-gray-400 hover:text-green-400">&gt; {p.email}</a>}
           {p.phone && <a href={linkHref(p.phone, 'phone')} className="text-gray-400 hover:text-green-400">| {p.phone}</a>}
           {p.location && <span>| {p.location}</span>}
-          {p.website && <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-green-400">| {displayUrl(p.website)}</a>}
+          {p.website && <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-green-400">| Website - {displayUrl(p.website)}</a>}
           {p.linkedin && <a href={linkHref(p.linkedin)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-green-400">| {displayUrl(p.linkedin)}</a>}
           {p.github && <a href={linkHref(p.github)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-green-400">| {displayUrl(p.github)}</a>}
         </div>
@@ -110,7 +110,7 @@ const PremiumTemplate2 = ({ data }) => {
               {project.link && (
                 <p className="mt-2 text-sm">
                   <span className="text-gray-500">➜</span>{' '}
-                  <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="text-cyan-400 hover:underline">{displayUrl(project.link)}</a>
+                  <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="text-cyan-400 hover:underline">Website - {displayUrl(project.link)}</a>
                 </p>
               )}
             </div>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Plus, FileText, Trash2, Edit } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Plus, FileText, Trash2, Edit, Share2, Copy, ExternalLink, X } from 'lucide-react';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
 import { TemplateThumb } from '../components/TemplatePreview';
@@ -11,6 +11,8 @@ import PlanStatusCard from '../components/PlanStatusCard';
 const Dashboard = () => {
   const [resumes, setResumes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [sharingResume, setSharingResume] = useState(null);
+  const [publishing, setPublishing] = useState(false);
 
   useEffect(() => {
     fetchResumes();
@@ -36,6 +38,53 @@ const Dashboard = () => {
       fetchResumes();
     } catch (error) {
       toast.error('Failed to delete resume');
+    }
+  };
+
+  const handlePublish = async (resumeId) => {
+    setPublishing(true);
+    try {
+      const { data } = await api.post(`/api/resumes/${resumeId}/publish`);
+      toast.success('Resume published!');
+      fetchResumes();
+      setSharingResume((prev) => prev ? { ...prev, share: { ...prev.share, published: true, slug: data.slug } } : null);
+    } catch (error) {
+      toast.error('Failed to publish resume');
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const handleUnpublish = async (resumeId) => {
+    setPublishing(true);
+    try {
+      await api.post(`/api/resumes/${resumeId}/unpublish`);
+      toast.success('Public link disabled');
+      fetchResumes();
+      setSharingResume((prev) => prev ? { ...prev, share: { ...prev.share, published: false } } : null);
+    } catch (error) {
+      toast.error('Failed to unpublish resume');
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const copyShareLink = async (slug) => {
+    const url = `${window.location.origin}/r/${slug}`;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const input = document.createElement('input');
+        input.value = url;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+      }
+      toast.success('Link copied to clipboard!');
+    } catch (err) {
+      toast.error('Failed to copy link');
     }
   };
 
@@ -120,6 +169,16 @@ const Dashboard = () => {
                       <motion.button
                         whileHover={{ scale: 1.04 }}
                         whileTap={{ scale: 0.96 }}
+                        onClick={() => setSharingResume(resume)}
+                        className="p-2 bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400 rounded-xl hover:bg-teal-100 dark:hover:bg-teal-500/20 transition-colors"
+                        title="Share Resume"
+                      >
+                        <Share2 className="w-5 h-5" />
+                      </motion.button>
+
+                      <motion.button
+                        whileHover={{ scale: 1.04 }}
+                        whileTap={{ scale: 0.96 }}
                         onClick={() => deleteResume(resume._id)}
                         className="p-2 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 rounded-xl hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors"
                       >
@@ -132,6 +191,86 @@ const Dashboard = () => {
             })}
           </div>
         )}
+
+        {/* Share Modal */}
+        <AnimatePresence>
+          {sharingResume && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+              onClick={() => setSharingResume(null)}
+            >
+              <motion.div
+                initial={{ scale: 0.95, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.95, opacity: 0 }}
+                className="bg-white dark:bg-slate-900 rounded-3xl p-6 max-w-md w-full shadow-2xl border border-teal-500/20"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-xl font-bold flex items-center gap-2">
+                    <Share2 className="w-5 h-5 text-teal-600 dark:text-teal-400" /> Share Resume
+                  </h3>
+                  <button onClick={() => setSharingResume(null)} className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800">
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
+                  {sharingResume.personalInfo?.fullName || 'Untitled Resume'}
+                </p>
+
+                {sharingResume.share?.published ? (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2">
+                      <input
+                        readOnly
+                        value={`${window.location.origin}/r/${sharingResume.share.slug}`}
+                        className="flex-1 px-3 py-2 rounded-xl input-surface text-sm border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800"
+                      />
+                      <button
+                        onClick={() => copyShareLink(sharingResume.share.slug)}
+                        className="p-2.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl transition-colors"
+                        title="Copy Link"
+                      >
+                        <Copy className="w-4 h-4" />
+                      </button>
+                      <a
+                        href={`${window.location.origin}/r/${sharingResume.share.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="p-2.5 glass-effect rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
+                        title="Open Link"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    </div>
+                    <button
+                      onClick={() => handleUnpublish(sharingResume._id)}
+                      disabled={publishing}
+                      className="w-full py-2.5 text-sm glass-effect rounded-xl text-red-600 dark:text-red-400 font-medium hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                    >
+                      Disable Public Link
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-4 text-center">
+                    <p className="text-sm text-gray-500">This resume is currently private. Publish it to get a public link.</p>
+                    <button
+                      onClick={() => handlePublish(sharingResume._id)}
+                      disabled={publishing}
+                      className="w-full py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold transition-colors disabled:opacity-50"
+                    >
+                      {publishing ? 'Publishing...' : 'Publish Public Link'}
+                    </button>
+                  </div>
+                )}
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {!loading && resumes.length === 0 && (
           <motion.div

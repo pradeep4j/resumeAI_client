@@ -23,7 +23,7 @@ const PremiumTemplate4 = ({ data }) => {
           {p.email && <a href={linkHref(p.email, 'email')} className="text-gray-700 hover:underline">{p.email}</a>}
           {p.phone && <a href={linkHref(p.phone, 'phone')} className="text-gray-700 hover:underline">{p.phone}</a>}
           {p.location && <span>{p.location}</span>}
-          {p.website && <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-gray-700 hover:underline">{displayUrl(p.website)}</a>}
+          {p.website && <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-gray-700 hover:underline">Website - {displayUrl(p.website)}</a>}
           {p.linkedin && <a href={linkHref(p.linkedin)} target="_blank" rel="noopener noreferrer" className="text-gray-700 hover:underline">{displayUrl(p.linkedin)}</a>}
           {p.github && <a href={linkHref(p.github)} target="_blank" rel="noopener noreferrer" className="text-gray-700 hover:underline">{displayUrl(p.github)}</a>}
         </div>
@@ -93,7 +93,7 @@ const PremiumTemplate4 = ({ data }) => {
                   <>
                     {' '}
                     <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="italic text-indigo-600 hover:underline">
-                      Available at: {displayUrl(project.link)}
+                      Website - {displayUrl(project.link)}
                     </a>
                   </>
                 )}

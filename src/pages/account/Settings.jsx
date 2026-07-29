@@ -11,11 +11,17 @@ const Settings = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // Sync local state if auth user changes
-    if (user && user.receiveEmails !== undefined) {
-      setReceiveEmails(user.receiveEmails);
-    }
-  }, [user]);
+    let isMounted = true;
+    api.get('/api/auth/preferences')
+      .then(({ data }) => {
+        if (isMounted && typeof data.receiveEmails === 'boolean') {
+          setReceiveEmails(data.receiveEmails);
+          updateUser({ receiveEmails: data.receiveEmails });
+        }
+      })
+      .catch((err) => console.error('Failed to fetch preferences:', err));
+    return () => { isMounted = false; };
+  }, []);
 
   const toggleEmails = async () => {
     const newValue = !receiveEmails;

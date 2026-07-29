@@ -30,7 +30,7 @@ const PremiumTemplate1 = ({ data }) => {
             {p.email && <p>📧 <a href={linkHref(p.email, 'email')} className="text-white hover:underline">{p.email}</a></p>}
             {p.phone && <p>📱 <a href={linkHref(p.phone, 'phone')} className="text-white hover:underline">{p.phone}</a></p>}
             {p.location && <p>📍 {p.location}</p>}
-            {p.website && <p>🌐 <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-white hover:underline">{displayUrl(p.website)}</a></p>}
+            {p.website && <p>🌐 <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-white hover:underline">Website - {displayUrl(p.website)}</a></p>}
             {p.linkedin && <p>🔗 <a href={linkHref(p.linkedin)} target="_blank" rel="noopener noreferrer" className="text-white hover:underline">{displayUrl(p.linkedin)}</a></p>}
             {p.github && <p>💻 <a href={linkHref(p.github)} target="_blank" rel="noopener noreferrer" className="text-white hover:underline">{displayUrl(p.github)}</a></p>}
           </div>
@@ -127,7 +127,7 @@ const PremiumTemplate1 = ({ data }) => {
                 )}
                 {project.link && (
                   <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="text-amber-800 text-sm hover:underline">
-                    {displayUrl(project.link)}
+                    Website - {displayUrl(project.link)}
                   </a>
                 )}
               </div>

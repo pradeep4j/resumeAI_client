@@ -10,6 +10,7 @@ import { loadScript } from '../utils/loadScript';
 import { track } from '../utils/analytics';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
+import CreatableSelect from 'react-select/creatable';
 import ModernTemplate from '../templates/ModernTemplate';
 import ProfessionalTemplate from '../templates/ProfessionalTemplate';
 import CreativeTemplate from '../templates/CreativeTemplate';
@@ -767,11 +768,46 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
               value={skill.category}
               onChange={(e) => updateItem('skills', index, 'category', e.target.value)}
             />
-            <Field
-              placeholder="Skills (comma separated, e.g. JavaScript, Python, SQL)"
-              value={(skill.items || []).join(', ')}
-              onChange={(e) => updateListField('skills', index, 'items', e.target.value)}
-            />
+            <div className="mt-2">
+              <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Skills (max 8)</label>
+              <CreatableSelect
+                isMulti
+                noOptionsMessage={() => null}
+                formatCreateLabel={(val) => `Add "${val}"`}
+                value={(skill.items || [])
+                  .flatMap(s => (typeof s === 'string' ? s.split(/[•,]/) : []))
+                  .map(s => s.trim())
+                  .filter(Boolean)
+                  .slice(0, 8)
+                  .map(s => ({ label: s, value: s }))}
+                onChange={(newValue) => {
+                  const cleanedNew = (newValue || []).map(item => (typeof item.value === 'string' ? item.value.trim() : '')).filter(Boolean);
+                  const currentItems = (skill.items || [])
+                    .flatMap(s => (typeof s === 'string' ? s.split(/[•,]/) : []))
+                    .map(s => s.trim())
+                    .filter(Boolean)
+                    .slice(0, 8);
+                  if (cleanedNew.length > currentItems.length && cleanedNew.length > 8) {
+                    toast.error('Maximum 8 skills allowed per category');
+                    return;
+                  }
+                  updateItem('skills', index, 'items', cleanedNew.slice(0, 8));
+                }}
+                placeholder="Type a skill and press Enter..."
+                className="text-sm text-gray-900"
+                styles={{
+                  menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                  control: (baseStyles) => ({
+                    ...baseStyles,
+                    backgroundColor: 'transparent',
+                    borderColor: 'rgba(156, 163, 175, 0.3)',
+                    borderRadius: '0.75rem',
+                    padding: '2px',
+                    boxShadow: 'none',
+                  })
+                }}
+              />
+            </div>
             <RemoveButton onClick={() => removeItem('skills', index)} />
           </Card>
         ))}
@@ -800,11 +836,46 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
               onAccept={(v) => updateItem('projects', index, 'description', v)}
               hidden={isPremium}
             />
-            <Field
-              placeholder="Technologies (comma separated)"
-              value={(project.technologies || []).join(', ')}
-              onChange={(e) => updateListField('projects', index, 'technologies', e.target.value)}
-            />
+            <div className="mt-2">
+              <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Technologies (max 20)</label>
+              <CreatableSelect
+                isMulti
+                noOptionsMessage={() => null}
+                formatCreateLabel={(val) => `Add "${val}"`}
+                value={(project.technologies || [])
+                  .flatMap(t => (typeof t === 'string' ? t.split(/[•,]/) : []))
+                  .map(t => t.trim())
+                  .filter(Boolean)
+                  .slice(0, 20)
+                  .map(t => ({ label: t, value: t }))}
+                onChange={(newValue) => {
+                  const cleanedNew = (newValue || []).map(item => (typeof item.value === 'string' ? item.value.trim() : '')).filter(Boolean);
+                  const currentTechs = (project.technologies || [])
+                    .flatMap(t => (typeof t === 'string' ? t.split(/[•,]/) : []))
+                    .map(t => t.trim())
+                    .filter(Boolean)
+                    .slice(0, 20);
+                  if (cleanedNew.length > currentTechs.length && cleanedNew.length > 20) {
+                    toast.error('Maximum 20 technologies allowed per project');
+                    return;
+                  }
+                  updateItem('projects', index, 'technologies', cleanedNew.slice(0, 20));
+                }}
+                placeholder="Type a technology and press Enter..."
+                className="text-sm text-gray-900"
+                styles={{
+                  menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                  control: (baseStyles) => ({
+                    ...baseStyles,
+                    backgroundColor: 'transparent',
+                    borderColor: 'rgba(156, 163, 175, 0.3)',
+                    borderRadius: '0.75rem',
+                    padding: '2px',
+                    boxShadow: 'none',
+                  })
+                }}
+              />
+            </div>
             <Field
               placeholder="Link"
               value={project.link}
@@ -1387,10 +1458,23 @@ const SharePanel = ({ resumeId }) => {
     finally { setBusy(false); }
   };
 
-  const copy = () => {
+  const copy = async () => {
     if (!publicUrl) return;
-    navigator.clipboard?.writeText(publicUrl);
-    toast.success('Link copied');
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(publicUrl);
+      } else {
+        const input = document.createElement('input');
+        input.value = publicUrl;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+      }
+      toast.success('Link copied to clipboard!');
+    } catch (err) {
+      toast.error('Failed to copy link');
+    }
   };
 
   if (!resumeId) {

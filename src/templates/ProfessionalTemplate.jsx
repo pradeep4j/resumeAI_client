@@ -17,7 +17,7 @@ const ProfessionalTemplate = ({ data }) => {
           {p.email && <a href={linkHref(p.email, 'email')} className="text-gray-700 hover:underline">{p.email}</a>}
           {p.phone && <a href={linkHref(p.phone, 'phone')} className="text-gray-700 hover:underline">{p.phone}</a>}
           {p.location && <span>{p.location}</span>}
-          {p.website && <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-gray-700 hover:underline">{displayUrl(p.website)}</a>}
+          {p.website && <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-gray-700 hover:underline">Website - {displayUrl(p.website)}</a>}
           {p.linkedin && <a href={linkHref(p.linkedin)} target="_blank" rel="noopener noreferrer" className="text-gray-700 hover:underline">{displayUrl(p.linkedin)}</a>}
           {p.github && <a href={linkHref(p.github)} target="_blank" rel="noopener noreferrer" className="text-gray-700 hover:underline">{displayUrl(p.github)}</a>}
         </div>
@@ -108,7 +108,7 @@ const ProfessionalTemplate = ({ data }) => {
               )}
               {project.link && (
                 <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="text-gray-700 text-sm hover:underline">
-                  {displayUrl(project.link)}
+                  Website - {displayUrl(project.link)}
                 </a>
               )}
             </div>
