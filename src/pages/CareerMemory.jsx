@@ -156,14 +156,22 @@ const CareerMemory = () => {
   const [saving, setSaving] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [templateId, setTemplateId] = useState('modern');
-  const [plan, setPlan] = useState('free');
   const { user } = useAuth();
-  const isPro = plan === 'pro' || user?.subscription?.plan === 'pro';
+  const [subscription, setSubscription] = useState(user?.subscription || null);
+
+  const checkProStatus = (sub) => {
+    if (!sub || sub.plan !== 'pro') return false;
+    const notExpired = !sub.currentPeriodEnd || new Date(sub.currentPeriodEnd).getTime() > Date.now();
+    const usable = ['ACTIVE', 'CANCELLED', 'PAST_DUE'].includes(sub.status);
+    return notExpired && usable;
+  };
+
+  const isPro = checkProStatus(subscription || user?.subscription);
 
   useEffect(() => {
     let alive = true;
     api.get('/api/billing/me')
-      .then(({ data }) => { if (alive) setPlan(data?.subscription?.plan || 'free'); })
+      .then(({ data }) => { if (alive && data?.subscription) setSubscription(data.subscription); })
       .catch(() => {});
     return () => { alive = false; };
   }, []);
