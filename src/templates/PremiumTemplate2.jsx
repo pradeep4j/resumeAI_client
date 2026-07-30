@@ -23,7 +23,9 @@ const PremiumTemplate2 = ({ data }) => {
           {p.email && <a href={linkHref(p.email, 'email')} className="text-gray-400 hover:text-green-400">&gt; {p.email}</a>}
           {p.phone && <a href={linkHref(p.phone, 'phone')} className="text-gray-400 hover:text-green-400">| {p.phone}</a>}
           {p.location && <span>| {p.location}</span>}
-          {p.website && <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-green-400">| Website - {displayUrl(p.website)}</a>}
+          {p.website && (
+            <span>| <span className="text-lg font-bold text-cyan-400">WEBSITE: </span><a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-black hover:underline">{displayUrl(p.website)}</a></span>
+          )}
           {p.linkedin && <a href={linkHref(p.linkedin)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-green-400">| {displayUrl(p.linkedin)}</a>}
           {p.github && <a href={linkHref(p.github)} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-green-400">| {displayUrl(p.github)}</a>}
         </div>
@@ -33,7 +35,7 @@ const PremiumTemplate2 = ({ data }) => {
       {/* Summary */}
       {p.summary && (
         <div className="mb-8 bg-gray-800 p-6 rounded-lg border-l-4 border-cyan-500">
-          <h2 className="text-xl font-bold text-cyan-400 mb-3" style={accentText}>
+          <h2 className="text-lg font-bold text-cyan-400 mb-3" style={accentText}>
             $ cat about.txt
           </h2>
           <p className="text-gray-300 leading-relaxed font-sans">{p.summary}</p>
@@ -43,7 +45,7 @@ const PremiumTemplate2 = ({ data }) => {
       {/* Skills */}
       {data.skills && data.skills.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-xl font-bold text-cyan-400 mb-4 flex items-center gap-2" style={accentText}>
+          <h2 className="text-lg font-bold text-cyan-400 mb-4 flex items-center gap-2" style={accentText}>
             $ ls skills/
           </h2>
           <div className="grid grid-cols-2 gap-3">
@@ -61,7 +63,7 @@ const PremiumTemplate2 = ({ data }) => {
       {/* Experience */}
       {data.experience && data.experience.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-xl font-bold text-cyan-400 mb-4" style={accentText}>
+          <h2 className="text-lg font-bold text-cyan-400 mb-4" style={accentText}>
             $ cat experience.log
           </h2>
           {data.experience.map((exp, index) => (
@@ -86,7 +88,7 @@ const PremiumTemplate2 = ({ data }) => {
       {/* Projects */}
       {data.projects && data.projects.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-xl font-bold text-cyan-400 mb-4" style={accentText}>
+          <h2 className="text-lg font-bold text-cyan-400 mb-4" style={accentText}>
             $ git log --projects
           </h2>
           {data.projects.map((project, index) => (
@@ -99,7 +101,8 @@ const PremiumTemplate2 = ({ data }) => {
               </div>
               <p className="text-gray-300 mt-2 font-sans">{project.description}</p>
               {project.technologies && project.technologies.filter(Boolean).length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-3">
+                <div className="flex flex-wrap items-center gap-2 mt-3">
+                  <span className="text-lg font-bold text-cyan-400">TECHNOLOGIES:</span>
                   {project.technologies.filter(Boolean).map((tech, i) => (
                     <span key={i} className="px-3 py-1 bg-gray-700 text-green-400 rounded text-sm">
                       {tech}
@@ -109,8 +112,8 @@ const PremiumTemplate2 = ({ data }) => {
               )}
               {project.link && (
                 <p className="mt-2 text-sm">
-                  <span className="text-gray-500">➜</span>{' '}
-                  <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="text-cyan-400 hover:underline">Website - {displayUrl(project.link)}</a>
+                  <span className="text-lg font-bold text-cyan-400">WEBSITE: </span>
+                  <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="text-black hover:underline">{displayUrl(project.link)}</a>
                 </p>
               )}
             </div>
@@ -121,7 +124,7 @@ const PremiumTemplate2 = ({ data }) => {
       {/* Education */}
       {data.education && data.education.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-xl font-bold text-cyan-400 mb-4" style={accentText}>
+          <h2 className="text-lg font-bold text-cyan-400 mb-4" style={accentText}>
             $ cat education.md
           </h2>
           {data.education.map((edu, index) => (
@@ -141,7 +144,7 @@ const PremiumTemplate2 = ({ data }) => {
       {/* Certifications */}
       {data.certifications && data.certifications.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-xl font-bold text-cyan-400 mb-4" style={accentText}>
+          <h2 className="text-lg font-bold text-cyan-400 mb-4" style={accentText}>
             $ cat certifications.md
           </h2>
           {data.certifications.map((cert, index) => (
@@ -159,7 +162,7 @@ const PremiumTemplate2 = ({ data }) => {
       {/* Languages */}
       {data.languages && data.languages.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-xl font-bold text-cyan-400 mb-4" style={accentText}>
+          <h2 className="text-lg font-bold text-cyan-400 mb-4" style={accentText}>
             $ locale -a
           </h2>
           <div className="flex flex-wrap gap-2">

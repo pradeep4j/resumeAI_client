@@ -17,7 +17,12 @@ const ModernTemplate = ({ data }) => {
             {p.email && <a href={linkHref(p.email, 'email')} className="text-gray-600 hover:underline">{p.email}</a>}
             {p.phone && <a href={linkHref(p.phone, 'phone')} className="text-gray-600 hover:underline">{p.phone}</a>}
             {p.location && <span>{p.location}</span>}
-            {p.website && <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:underline">Website - {displayUrl(p.website)}</a>}
+            {p.website && (
+              <span>
+                <span className="text-lg font-bold text-blue-600">WEBSITE: </span>
+                <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-black hover:underline">{displayUrl(p.website)}</a>
+              </span>
+            )}
             {p.linkedin && <a href={linkHref(p.linkedin)} target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:underline">{displayUrl(p.linkedin)}</a>}
             {p.github && <a href={linkHref(p.github)} target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:underline">{displayUrl(p.github)}</a>}
           </div>
@@ -27,7 +32,7 @@ const ModernTemplate = ({ data }) => {
       {/* Summary */}
       {p.summary && (
         <div className="mb-6">
-          <h2 className="text-xl font-bold text-blue-600 mb-3">PROFESSIONAL SUMMARY</h2>
+          <h2 className="text-lg font-bold text-blue-600 mb-3">PROFESSIONAL SUMMARY</h2>
           <p className="text-gray-700 leading-relaxed">{p.summary}</p>
         </div>
       )}
@@ -35,7 +40,7 @@ const ModernTemplate = ({ data }) => {
       {/* Experience */}
       {data.experience && data.experience.length > 0 && (
         <div className="mb-6">
-          <h2 className="text-xl font-bold text-blue-600 mb-3">EXPERIENCE</h2>
+          <h2 className="text-lg font-bold text-blue-600 mb-3">EXPERIENCE</h2>
           {data.experience.map((exp, index) => (
             <div key={index} className="mb-4">
               <div className="flex justify-between items-start gap-4">
@@ -60,7 +65,7 @@ const ModernTemplate = ({ data }) => {
       {/* Education */}
       {data.education && data.education.length > 0 && (
         <div className="mb-6">
-          <h2 className="text-xl font-bold text-blue-600 mb-3">EDUCATION</h2>
+          <h2 className="text-lg font-bold text-blue-600 mb-3">EDUCATION</h2>
           {data.education.map((edu, index) => (
             <div key={index} className="mb-3">
               <div className="flex justify-between items-start gap-4">
@@ -83,7 +88,7 @@ const ModernTemplate = ({ data }) => {
       {/* Skills */}
       {data.skills && data.skills.length > 0 && (
         <div className="mb-6">
-          <h2 className="text-xl font-bold text-blue-600 mb-3">SKILLS</h2>
+          <h2 className="text-lg font-bold text-blue-600 mb-3">SKILLS</h2>
           <div className="space-y-2">
             {data.skills.map((skill, index) => (
               <div key={index} className="flex flex-wrap items-center gap-2">
@@ -107,7 +112,7 @@ const ModernTemplate = ({ data }) => {
       {/* Projects */}
       {data.projects && data.projects.length > 0 && (
         <div className="mb-6">
-          <h2 className="text-xl font-bold text-blue-600 mb-3">PROJECTS</h2>
+          <h2 className="text-lg font-bold text-blue-600 mb-3">PROJECTS</h2>
           {data.projects.map((project, index) => (
             <div key={index} className="mb-3">
               <div className="flex justify-between items-start gap-4">
@@ -120,16 +125,18 @@ const ModernTemplate = ({ data }) => {
               </div>
               {project.description && <p className="text-gray-600 text-sm">{project.description}</p>}
               {project.technologies && project.technologies.filter(Boolean).length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-1">
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                  <span className="text-lg font-bold text-blue-600">TECHNOLOGIES:</span>
                   {project.technologies.filter(Boolean).map((tech, i) => (
                     <span key={i} className="px-2 py-0.5 bg-blue-50 text-blue-700 rounded text-xs">{tech}</span>
                   ))}
                 </div>
               )}
               {project.link && (
-                <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-sm hover:underline">
-                  Website - {displayUrl(project.link)}
-                </a>
+                <div className="mt-1 flex items-center gap-2">
+                  <span className="text-lg font-bold text-blue-600">WEBSITE:</span>
+                  <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="text-black text-sm hover:underline">{displayUrl(project.link)}</a>
+                </div>
               )}
             </div>
           ))}
@@ -139,7 +146,7 @@ const ModernTemplate = ({ data }) => {
       {/* Certifications */}
       {data.certifications && data.certifications.length > 0 && (
         <div className="mb-6">
-          <h2 className="text-xl font-bold text-blue-600 mb-3">CERTIFICATIONS</h2>
+          <h2 className="text-lg font-bold text-blue-600 mb-3">CERTIFICATIONS</h2>
           {data.certifications.map((cert, index) => (
             <div key={index} className="mb-2">
               <span className="font-bold text-gray-900">{cert.name}</span>
@@ -155,7 +162,7 @@ const ModernTemplate = ({ data }) => {
       {/* Languages */}
       {data.languages && data.languages.length > 0 && (
         <div className="mb-6">
-          <h2 className="text-xl font-bold text-blue-600 mb-3">LANGUAGES</h2>
+          <h2 className="text-lg font-bold text-blue-600 mb-3">LANGUAGES</h2>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-700">
             {data.languages.map((lang, index) => (
               <span key={index}>
@@ -169,7 +176,7 @@ const ModernTemplate = ({ data }) => {
       {/* Achievements */}
       {data.achievements && data.achievements.length > 0 && (
         <div className="mb-6">
-          <h2 className="text-xl font-bold text-blue-600 mb-3">ACHIEVEMENTS</h2>
+          <h2 className="text-lg font-bold text-blue-600 mb-3">ACHIEVEMENTS</h2>
           {data.achievements.map((ach, index) => (
             <div key={index} className="mb-2">
               <div className="flex justify-between items-start">

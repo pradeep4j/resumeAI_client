@@ -7,7 +7,7 @@ const PremiumTemplate4 = ({ data }) => {
   const rootStyle = c.fontFamily ? { fontFamily: c.fontFamily } : undefined;
   const accentText = c.accentColor ? { color: c.accentColor } : undefined;
   const accentBorder = c.accentColor ? { borderColor: c.accentColor } : undefined;
-  const sectionH = 'text-2xl font-bold text-indigo-900 mb-4 uppercase tracking-wide';
+  const sectionH = 'text-base font-bold text-indigo-900 mb-4 uppercase tracking-wide';
 
   return (
     <div className="bg-white p-12 font-serif" style={rootStyle}>
@@ -23,7 +23,12 @@ const PremiumTemplate4 = ({ data }) => {
           {p.email && <a href={linkHref(p.email, 'email')} className="text-gray-700 hover:underline">{p.email}</a>}
           {p.phone && <a href={linkHref(p.phone, 'phone')} className="text-gray-700 hover:underline">{p.phone}</a>}
           {p.location && <span>{p.location}</span>}
-          {p.website && <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-gray-700 hover:underline">Website - {displayUrl(p.website)}</a>}
+          {p.website && (
+            <span>
+              <span className="text-base font-bold text-indigo-900">WEBSITE: </span>
+              <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-black hover:underline">{displayUrl(p.website)}</a>
+            </span>
+          )}
           {p.linkedin && <a href={linkHref(p.linkedin)} target="_blank" rel="noopener noreferrer" className="text-gray-700 hover:underline">{displayUrl(p.linkedin)}</a>}
           {p.github && <a href={linkHref(p.github)} target="_blank" rel="noopener noreferrer" className="text-gray-700 hover:underline">{displayUrl(p.github)}</a>}
         </div>
@@ -90,16 +95,15 @@ const PremiumTemplate4 = ({ data }) => {
                 {project.description}
                 {formatDateRange(project.startDate, project.endDate) ? ` (${formatDateRange(project.startDate, project.endDate)})` : ''}
                 {project.link && (
-                  <>
+                  <span>
                     {' '}
-                    <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="italic text-indigo-600 hover:underline">
-                      Website - {displayUrl(project.link)}
-                    </a>
-                  </>
+                    <span className="text-base font-bold not-italic text-indigo-900">WEBSITE: </span>
+                    <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="text-black not-italic hover:underline">{displayUrl(project.link)}</a>
+                  </span>
                 )}
               </p>
               {project.technologies && project.technologies.filter(Boolean).length > 0 && (
-                <p className="text-sm text-gray-600 italic">{project.technologies.filter(Boolean).join(', ')}</p>
+                <p className="text-sm text-gray-600 italic"><span className="text-base font-bold not-italic text-indigo-900">TECHNOLOGIES: </span>{project.technologies.filter(Boolean).join(', ')}</p>
               )}
             </div>
           ))}

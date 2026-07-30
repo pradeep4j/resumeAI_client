@@ -2,7 +2,7 @@ import { formatDateRange, formatMonthYear, linkHref, displayUrl } from '../utils
 
 const ProfessionalTemplate = ({ data }) => {
   const p = data.personalInfo || {};
-  const sectionH = 'text-lg font-bold text-gray-900 uppercase tracking-wider mb-3 border-b border-gray-300 pb-2';
+  const sectionH = 'text-base font-bold text-gray-900 uppercase tracking-wider mb-3 border-b border-gray-300 pb-1';
   return (
     <div className="bg-white p-12 font-serif">
       {/* Header */}
@@ -17,7 +17,12 @@ const ProfessionalTemplate = ({ data }) => {
           {p.email && <a href={linkHref(p.email, 'email')} className="text-gray-700 hover:underline">{p.email}</a>}
           {p.phone && <a href={linkHref(p.phone, 'phone')} className="text-gray-700 hover:underline">{p.phone}</a>}
           {p.location && <span>{p.location}</span>}
-          {p.website && <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-gray-700 hover:underline">Website - {displayUrl(p.website)}</a>}
+          {p.website && (
+            <span>
+              <span className="text-base font-bold text-gray-900">WEBSITE: </span>
+              <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-black hover:underline">{displayUrl(p.website)}</a>
+            </span>
+          )}
           {p.linkedin && <a href={linkHref(p.linkedin)} target="_blank" rel="noopener noreferrer" className="text-gray-700 hover:underline">{displayUrl(p.linkedin)}</a>}
           {p.github && <a href={linkHref(p.github)} target="_blank" rel="noopener noreferrer" className="text-gray-700 hover:underline">{displayUrl(p.github)}</a>}
         </div>
@@ -104,12 +109,13 @@ const ProfessionalTemplate = ({ data }) => {
               </div>
               {project.description && <p className="text-gray-600 leading-relaxed">{project.description}</p>}
               {project.technologies && project.technologies.filter(Boolean).length > 0 && (
-                <p className="text-gray-600 text-sm italic">{project.technologies.filter(Boolean).join(', ')}</p>
+                <p className="text-gray-600 text-sm italic"><span className="text-base font-bold not-italic text-gray-900">TECHNOLOGIES: </span>{project.technologies.filter(Boolean).join(', ')}</p>
               )}
               {project.link && (
-                <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="text-gray-700 text-sm hover:underline">
-                  Website - {displayUrl(project.link)}
-                </a>
+                <p className="text-gray-700 text-sm">
+                  <span className="text-base font-bold text-gray-900">WEBSITE: </span>
+                  <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="text-black hover:underline">{displayUrl(project.link)}</a>
+                </p>
               )}
             </div>
           ))}

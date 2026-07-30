@@ -17,7 +17,12 @@ const CreativeTemplate = ({ data }) => {
             {p.email && <a href={linkHref(p.email, 'email')} className="text-white hover:underline">✉ {p.email}</a>}
             {p.phone && <a href={linkHref(p.phone, 'phone')} className="text-white hover:underline">📱 {p.phone}</a>}
             {p.location && <span>📍 {p.location}</span>}
-            {p.website && <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-white hover:underline">🌐 Website - {displayUrl(p.website)}</a>}
+            {p.website && (
+              <span>
+                <span className="text-xl font-bold text-white">WEBSITE: </span>
+                <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-black hover:underline">{displayUrl(p.website)}</a>
+              </span>
+            )}
             {p.linkedin && <a href={linkHref(p.linkedin)} target="_blank" rel="noopener noreferrer" className="text-white hover:underline">🔗 {displayUrl(p.linkedin)}</a>}
             {p.github && <a href={linkHref(p.github)} target="_blank" rel="noopener noreferrer" className="text-white hover:underline">💻 {displayUrl(p.github)}</a>}
           </div>
@@ -27,8 +32,8 @@ const CreativeTemplate = ({ data }) => {
       {/* Summary */}
       {p.summary && (
         <div className="mb-6 bg-white p-6 rounded-2xl shadow-lg">
-          <h2 className="text-2xl font-bold text-purple-600 mb-3 flex items-center gap-2">
-            <span className="text-3xl">✨</span> About Me
+          <h2 className="text-xl font-bold text-purple-600 mb-3 flex items-center gap-2">
+            <span className="text-2xl">✨</span> About Me
           </h2>
           <p className="text-gray-700 leading-relaxed">{p.summary}</p>
         </div>
@@ -37,8 +42,8 @@ const CreativeTemplate = ({ data }) => {
       {/* Experience */}
       {data.experience && data.experience.length > 0 && (
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-purple-600 mb-4 flex items-center gap-2">
-            <span className="text-3xl">💼</span> Experience
+          <h2 className="text-xl font-bold text-purple-600 mb-4 flex items-center gap-2">
+            <span className="text-2xl">💼</span> Experience
           </h2>
           {data.experience.map((exp, index) => (
             <div key={index} className="mb-4 bg-white p-6 rounded-2xl shadow-lg">
@@ -64,8 +69,8 @@ const CreativeTemplate = ({ data }) => {
       {/* Skills */}
       {data.skills && data.skills.length > 0 && (
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-purple-600 mb-4 flex items-center gap-2">
-            <span className="text-3xl">🎯</span> Skills
+          <h2 className="text-xl font-bold text-purple-600 mb-4 flex items-center gap-2">
+            <span className="text-2xl">🎯</span> Skills
           </h2>
           <div className="bg-white p-6 rounded-2xl shadow-lg space-y-3">
             {data.skills.map((skill, index) => (
@@ -92,8 +97,8 @@ const CreativeTemplate = ({ data }) => {
       {/* Education */}
       {data.education && data.education.length > 0 && (
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-purple-600 mb-4 flex items-center gap-2">
-            <span className="text-3xl">🎓</span> Education
+          <h2 className="text-xl font-bold text-purple-600 mb-4 flex items-center gap-2">
+            <span className="text-2xl">🎓</span> Education
           </h2>
           {data.education.map((edu, index) => (
             <div key={index} className="mb-3 bg-white p-6 rounded-2xl shadow-lg">
@@ -113,8 +118,8 @@ const CreativeTemplate = ({ data }) => {
       {/* Projects */}
       {data.projects && data.projects.length > 0 && (
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-purple-600 mb-4 flex items-center gap-2">
-            <span className="text-3xl">🚀</span> Projects
+          <h2 className="text-xl font-bold text-purple-600 mb-4 flex items-center gap-2">
+            <span className="text-2xl">🚀</span> Projects
           </h2>
           {data.projects.map((project, index) => (
             <div key={index} className="mb-3 bg-white p-6 rounded-2xl shadow-lg">
@@ -126,7 +131,8 @@ const CreativeTemplate = ({ data }) => {
               </div>
               {project.description && <p className="text-gray-600 mt-2">{project.description}</p>}
               {project.technologies && project.technologies.filter(Boolean).length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-3">
+                <div className="flex flex-wrap items-center gap-2 mt-3">
+                  <span className="text-xl font-bold text-purple-600">TECHNOLOGIES:</span>
                   {project.technologies.filter(Boolean).map((tech, i) => (
                     <span key={i} className="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">
                       {tech}
@@ -135,9 +141,10 @@ const CreativeTemplate = ({ data }) => {
                 </div>
               )}
               {project.link && (
-                <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="inline-block mt-2 text-purple-600 text-sm font-medium hover:underline">
-                  Website - {displayUrl(project.link)}
-                </a>
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="text-xl font-bold text-purple-600">WEBSITE:</span>
+                  <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="text-black text-sm font-medium hover:underline">{displayUrl(project.link)}</a>
+                </div>
               )}
             </div>
           ))}
@@ -147,7 +154,7 @@ const CreativeTemplate = ({ data }) => {
       {/* Certifications */}
       {data.certifications && data.certifications.length > 0 && (
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-purple-600 mb-4 flex items-center gap-2">
+          <h2 className="text-xl font-bold text-purple-600 mb-4 flex items-center gap-2">
             <span className="text-3xl">🏆</span> Certifications
           </h2>
           <div className="bg-white p-6 rounded-2xl shadow-lg space-y-2">
@@ -167,7 +174,7 @@ const CreativeTemplate = ({ data }) => {
       {/* Languages */}
       {data.languages && data.languages.length > 0 && (
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-purple-600 mb-4 flex items-center gap-2">
+          <h2 className="text-xl font-bold text-purple-600 mb-4 flex items-center gap-2">
             <span className="text-3xl">🌍</span> Languages
           </h2>
           <div className="bg-white p-6 rounded-2xl shadow-lg flex flex-wrap gap-3">
