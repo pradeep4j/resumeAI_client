@@ -1,10 +1,19 @@
 User-agent: *
 Allow: /
-Disallow: /api
+Disallow: /api/
 Disallow: /dashboard
 Disallow: /editor
 Disallow: /career-memory
 Disallow: /applications
 Disallow: /interview-prep
+Disallow: /account/
+Disallow: /admin/
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: Google-InspectionTool
+Allow: /
 
 Sitemap: https://airesume.info/sitemap.xml
+
