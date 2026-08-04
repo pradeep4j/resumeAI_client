@@ -40,15 +40,16 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6 pt-20">
+    <div className="min-h-screen flex items-center justify-center px-6 pt-20 selection:bg-[#4248f5]/30">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0, y: 20, scale: 0.95 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.5 }}
         className="w-full max-w-md"
       >
-        <div className="glass-effect p-8 rounded-3xl">
+        <div className="spatial-glass p-8 rounded-3xl border border-white/50 dark:border-white/10 shadow-2xl">
           <div className="text-center mb-8">
-            <div className="inline-flex p-4 bg-teal-600 rounded-2xl mb-4">
+            <div className="inline-flex p-4 bg-[#4248f5] rounded-2xl mb-4 shadow-lg shadow-[#4248f5]/30">
               <LogIn className="w-8 h-8 text-white" />
             </div>
             <h2 className="text-3xl font-bold gradient-text">Welcome Back</h2>
@@ -66,7 +67,7 @@ const Login = () => {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-12 pr-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 input-surface transition-all"
+                  className="w-full pl-12 pr-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4248f5] input-surface transition-all"
                   placeholder="you@example.com"
                   required
                 />
@@ -87,7 +88,7 @@ const Login = () => {
             </div>
 
             <div className="text-right -mt-2">
-              <Link to="/forgot-password" className="text-sm text-teal-600 dark:text-teal-400 hover:underline">Forgot password?</Link>
+              <Link to="/forgot-password" className="text-sm text-[#4248f5] dark:text-[#4248f5] hover:underline">Forgot password?</Link>
             </div>
 
             <motion.button
@@ -95,7 +96,7 @@ const Login = () => {
               whileTap={{ scale: 0.98 }}
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl hover:shadow-teal-500/30 transition-all disabled:opacity-50"
+              className="w-full py-3 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl font-semibold shadow-lg hover:shadow-xl hover:shadow-[#4248f5]/30 transition-all disabled:opacity-50"
             >
               {loading ? 'Signing in...' : 'Sign In'}
             </motion.button>
@@ -103,7 +104,7 @@ const Login = () => {
 
           <p className="text-center text-gray-600 dark:text-gray-300 mt-6">
             Don't have an account?{' '}
-            <Link to={`/register${nextQuery}`} className="text-teal-600 dark:text-teal-400 font-semibold hover:underline">
+            <Link to={`/register${nextQuery}`} className="text-[#4248f5] dark:text-[#4248f5] font-semibold hover:underline">
               Sign up
             </Link>
           </p>
@@ -113,4 +114,8 @@ const Login = () => {
   );
 };
 
+
+
+
 export default Login;
+

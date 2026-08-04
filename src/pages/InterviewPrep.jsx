@@ -7,13 +7,13 @@ import toast from 'react-hot-toast';
 
 const CAT_CLS = {
   Behavioral: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
-  Technical: 'bg-teal-500/15 text-teal-600 dark:text-teal-400',
+  Technical: 'bg-[#4248f5]/15 text-[#4248f5] dark:text-[#4248f5]',
   'Role-specific': 'bg-purple-500/15 text-purple-600 dark:text-purple-400',
   Gap: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
 };
 
 const inputClass =
-  'w-full px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 input-surface';
+  'w-full px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#4248f5] input-surface';
 
 const InterviewPrep = () => {
   const [resumes, setResumes] = useState([]);
@@ -73,7 +73,8 @@ const InterviewPrep = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-teal-600 dark:border-teal-400"></div>
+        <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#4248f5]"></div>
+
       </div>
     );
   }
@@ -84,7 +85,7 @@ const InterviewPrep = () => {
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
           <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-teal-600 rounded-xl">
+            <div className="p-2 bg-[#4248f5] rounded-xl">
               <MessageSquare className="w-6 h-6 text-white" />
             </div>
             <h1 className="text-4xl font-bold gradient-text">Interview Prep</h1>
@@ -98,7 +99,7 @@ const InterviewPrep = () => {
           <div className="glass-effect p-8 rounded-3xl text-center">
             <p className="text-gray-600 dark:text-gray-300 mb-4">Create a resume first to generate interview prep.</p>
             <Link to="/templates">
-              <button className="px-6 py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold transition-colors">
+              <button className="px-6 py-3 bg-[#4248f5] hover:bg-[#4248f5] text-white rounded-xl font-semibold transition-colors">
                 Browse templates
               </button>
             </Link>
@@ -123,7 +124,7 @@ const InterviewPrep = () => {
               <button
                 onClick={generate}
                 disabled={generating}
-                className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-medium flex items-center gap-2 disabled:opacity-50 transition-colors"
+                className="px-4 py-2 bg-[#4248f5] hover:bg-[#4248f5] text-white rounded-xl font-medium flex items-center gap-2 disabled:opacity-50 transition-colors"
               >
                 <Sparkles className="w-4 h-4" /> {generating ? 'Generating…' : 'Generate questions'}
               </button>

@@ -11,7 +11,7 @@ const PRODUCT_LINKS = [
 export default function Footer() {
   const legal = LEGAL_PAGES.filter((p) => p.enabled && p.showInFooter);
   const year = new Date().getFullYear();
-  const linkCls = 'text-sm text-gray-500 dark:text-gray-400 hover:text-teal-600 dark:hover:text-teal-400 transition-colors';
+  const linkCls = 'text-sm text-gray-500 dark:text-gray-400 hover:text-[#4248f5] dark:hover:text-[#4248f5] transition-colors';
 
   return (
     <footer className="glass-effect border-t border-white/20 dark:border-white/10 mt-10">
@@ -19,9 +19,13 @@ export default function Footer() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           <div className="col-span-2 md:col-span-1">
             <div className="flex items-center gap-2 mb-3">
-              <div className="p-1.5 bg-teal-600 rounded-lg"><FileText className="w-4 h-4 text-white" /></div>
+              <div className="p-1.5 bg-[#4248f5] rounded-lg"><FileText className="w-4 h-4 text-white" /></div>
               <span className="text-lg font-bold gradient-text">{COMPANY}</span>
             </div>
+
+
+
+
             <p className="text-sm text-gray-500 dark:text-gray-400">AI resume builder — ATS-friendly resumes in minutes.</p>
           </div>
 

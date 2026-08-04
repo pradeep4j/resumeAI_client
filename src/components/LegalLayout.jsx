@@ -10,7 +10,8 @@ export default function LegalLayout({ title, path, description, lastUpdated, chi
         {lastUpdated && (
           <p className="text-sm text-gray-500 dark:text-gray-400 mb-8">Last updated: {lastUpdated}</p>
         )}
-        <div className="space-y-4 text-gray-700 dark:text-gray-300 leading-relaxed [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-gray-900 dark:[&_h2]:text-white [&_h2]:pt-4 [&_a]:text-teal-600 dark:[&_a]:text-teal-400 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1">
+        <div className="space-y-4 text-gray-700 dark:text-gray-300 leading-relaxed [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-gray-900 dark:[&_h2]:text-white [&_h2]:pt-4 [&_a]:text-[#4248f5] dark:[&_a]:text-[#4248f5] [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1">
+
           {children}
         </div>
       </div>

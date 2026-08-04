@@ -1,10 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Save, Download, Eye, EyeOff, Plus, Trash2, Sparkles, Share2, Palette, Github, ShieldCheck, CheckCircle2, AlertTriangle, XCircle, Target, User } from 'lucide-react';
+import { Save, Download, Eye, EyeOff, Plus, Trash2, Sparkles, Share2, Palette, Github, ShieldCheck, CheckCircle2, AlertTriangle, XCircle, Target, User, UserPlus, Mail, Lock, X, AlertCircle } from 'lucide-react';
+
 import api from '../utils/api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import PasswordInput from '../components/PasswordInput';
+
 import { compressImage } from '../utils/compressImage';
 import { loadScript } from '../utils/loadScript';
 import { track } from '../utils/analytics';
@@ -42,7 +45,9 @@ const Editor = () => {
   const [showGithub, setShowGithub] = useState(false);
   const [showAts, setShowAts] = useState(false);
   const [showTailor, setShowTailor] = useState(false);
-  const { user } = useAuth();
+  const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null); // 'save' | 'export'
+  const { user, register } = useAuth();
 
   const templateId = searchParams.get('template') || 'modern';
   const needsPurchase = searchParams.get('purchase') === 'true';
@@ -70,7 +75,10 @@ const Editor = () => {
     customization: { accentColor: '', fontFamily: '' },
   });
 
+  const [fieldErrors, setFieldErrors] = useState({});
+
   // The resume's real template (saved resumes carry their own; new ones use the URL param).
+
   const effectiveTemplateId = resumeData.templateId || templateId;
   const isPremium = (effectiveTemplateId || '').startsWith('premium-');
   const ownsTemplate = user?.purchasedTemplates?.includes(effectiveTemplateId);
@@ -85,7 +93,10 @@ const Editor = () => {
     if (needsPurchase) {
       setShowPayment(true);
     }
+    setShowRegisterModal(false);
+    setPendingAction(null);
   }, [id]);
+
 
   // New resume → seed the accent color from the user's brand kit (if set, and not already chosen).
   useEffect(() => {
@@ -102,6 +113,26 @@ const Editor = () => {
       })
       .catch(() => {});
   }, [id]);
+
+  // Auto-populate logged-in user details if empty
+  useEffect(() => {
+    if (user && (user.name || user.email)) {
+      setResumeData((prev) => {
+        const pInfo = prev.personalInfo || {};
+        if (!pInfo.fullName && !pInfo.email) {
+          return {
+            ...prev,
+            personalInfo: {
+              ...pInfo,
+              fullName: pInfo.fullName || user.name || '',
+              email: pInfo.email || user.email || '',
+            },
+          };
+        }
+        return prev;
+      });
+    }
+  }, [user]);
 
   // Pre-fill from a resume example WITHOUT saving — the user edits + Save writes it once.
   const prefillFromExample = async (exampleId) => {
@@ -135,25 +166,131 @@ const Editor = () => {
   };
 
   const validate = () => {
-    if (resumeData.experience.length === 0 || resumeData.education.length === 0 || resumeData.skills.length === 0 || resumeData.projects.length === 0) {
-      toast.error('At least one Experience, Education, Skill, and Project is mandatory');
+    const errs = {};
+    const pInfo = resumeData.personalInfo || {};
+
+    if (!pInfo.fullName || !pInfo.fullName.trim()) {
+      errs.fullName = 'Full Name is required';
+    }
+    if (!pInfo.email || !pInfo.email.trim()) {
+      errs.email = 'Email is required';
+    } else if (!/\S+@\S+\.\S+/.test(pInfo.email.trim())) {
+      errs.email = 'Please enter a valid email address';
+    }
+    if (!pInfo.summary || !pInfo.summary.trim()) {
+      errs.summary = 'Career Summary is required';
+    }
+
+    if (!resumeData.experience || resumeData.experience.length === 0) {
+      errs['sec-experience'] = 'At least one Experience entry is required';
+    } else {
+      resumeData.experience.forEach((exp, index) => {
+        if (!exp.company || !exp.company.trim()) errs[`exp-${index}-company`] = 'Company is required';
+        if (!exp.position || !exp.position.trim()) errs[`exp-${index}-position`] = 'Position is required';
+        if (!exp.location || !exp.location.trim()) errs[`exp-${index}-location`] = 'Location is required';
+        if (!exp.startDate || !exp.startDate.trim()) {
+          errs[`exp-${index}-startDate`] = 'Start date is required';
+        }
+        if (!exp.current) {
+          if (!exp.endDate || !exp.endDate.trim()) {
+            errs[`exp-${index}-endDate`] = 'End date is required';
+          } else if (exp.startDate && exp.endDate < exp.startDate) {
+            errs[`exp-${index}-endDate`] = 'End date must be after start date';
+          }
+        }
+        if (!exp.description || !exp.description.trim()) errs[`exp-${index}-description`] = 'Description is required';
+      });
+    }
+
+    if (!resumeData.education || resumeData.education.length === 0) {
+      errs['sec-education'] = 'At least one Education entry is required';
+    } else {
+      resumeData.education.forEach((edu, index) => {
+        if (!edu.institution || !edu.institution.trim()) errs[`edu-${index}-institution`] = 'Institution is required';
+        if (!edu.degree || !edu.degree.trim()) errs[`edu-${index}-degree`] = 'Degree is required';
+        if (!edu.field || !edu.field.trim()) errs[`edu-${index}-field`] = 'Field of study is required';
+        if (!edu.startDate || !edu.startDate.trim()) {
+          errs[`edu-${index}-startDate`] = 'Start date is required';
+        }
+        if (!edu.endDate || !edu.endDate.trim()) {
+          errs[`edu-${index}-endDate`] = 'End date is required';
+        } else if (edu.startDate && edu.endDate < edu.startDate) {
+          errs[`edu-${index}-endDate`] = 'End date must be after start date';
+        }
+      });
+    }
+
+    if (!resumeData.skills || resumeData.skills.length === 0) {
+      errs['sec-skills'] = 'At least one Skill entry is required';
+    } else {
+      resumeData.skills.forEach((sk, index) => {
+        if (!sk.category || !sk.category.trim()) errs[`sk-${index}-category`] = 'Skill category is required';
+        if (!sk.items || sk.items.length === 0) errs[`sk-${index}-items`] = 'At least one skill is required';
+      });
+    }
+
+    if (!resumeData.projects || resumeData.projects.length === 0) {
+      errs['sec-projects'] = 'At least one Project entry is required';
+    } else {
+      resumeData.projects.forEach((proj, index) => {
+        if (!proj.name || !proj.name.trim()) errs[`proj-${index}-name`] = 'Project name is required';
+        if (!proj.description || !proj.description.trim()) errs[`proj-${index}-description`] = 'Description is required';
+        if (!proj.technologies || proj.technologies.length === 0) errs[`proj-${index}-tech`] = 'At least one technology is required';
+        if (!proj.link || !proj.link.trim()) errs[`proj-${index}-link`] = 'Project link is required';
+        if (!proj.startDate || !proj.startDate.trim()) {
+          errs[`proj-${index}-startDate`] = 'Start date is required';
+        }
+        if (!proj.endDate || !proj.endDate.trim()) {
+          errs[`proj-${index}-endDate`] = 'End date is required';
+        } else if (proj.startDate && proj.endDate < proj.startDate) {
+          errs[`proj-${index}-endDate`] = 'End date must be after start date';
+        }
+      });
+    }
+
+
+    setFieldErrors(errs);
+
+
+    const errKeys = Object.keys(errs);
+    if (errKeys.length > 0) {
+      const firstKey = errKeys[0];
+      const targetId = firstKey === 'fullName' ? 'personal-info-fullName'
+        : firstKey === 'email' ? 'personal-info-email'
+        : firstKey === 'summary' ? 'personal-info-summary'
+        : firstKey.startsWith('sec-') ? `sec-header-${firstKey.replace('sec-', '')}`
+        : firstKey;
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (typeof el.focus === 'function') el.focus();
+      }
       return false;
     }
     return true;
   };
 
-  const saveResume = async () => {
-    if (!validate()) return;
+  const saveResume = async (overrideUser = user) => {
+    if (!validate()) return null;
+    const hasToken = !!localStorage.getItem('token');
+    const currentUser = (overrideUser && overrideUser._id) ? overrideUser : (user || (hasToken ? {} : null));
+    if (!currentUser) {
+      setPendingAction('save');
+      setShowRegisterModal(true);
+      return null;
+    }
     setSaving(true);
     try {
       if (id) {
         await api.put(`/api/resumes/${id}`, resumeData);
         toast.success('Resume saved');
+        return id;
       } else {
         const response = await api.post('/api/resumes', resumeData);
         navigate(`/editor/${response.data._id}`);
         toast.success('Resume created');
         track('resume_created', { templateId: effectiveTemplateId });
+        return response.data._id;
       }
     } catch (error) {
       if (error.response?.data?.code === 'TEMPLATE_PURCHASE_REQUIRED') {
@@ -162,12 +299,13 @@ const Editor = () => {
       } else {
         toast.error('Failed to save resume');
       }
+      return null;
     } finally {
       setSaving(false);
     }
   };
 
-  const exportToPDF = async () => {
+  const runPdfDownload = async () => {
     const element = document.getElementById('resume-preview');
     if (!element) return;
 
@@ -195,6 +333,31 @@ const Editor = () => {
     }
   };
 
+  const exportToPDF = async (overrideUser = user) => {
+    if (!validate()) return;
+    const hasToken = !!localStorage.getItem('token');
+    const currentUser = (overrideUser && overrideUser._id) ? overrideUser : (user || (hasToken ? {} : null));
+    if (!currentUser) {
+      setPendingAction('export');
+      setShowRegisterModal(true);
+      return;
+    }
+    await runPdfDownload();
+  };
+
+
+  const handleRegisterSuccess = async (newUser) => {
+    setShowRegisterModal(false);
+    const currentAction = pendingAction;
+    setPendingAction(null);
+    await saveResume(newUser);
+    if (currentAction === 'export') {
+      await runPdfDownload();
+    }
+  };
+
+
+
   const updatePersonalInfo = (field, value) => {
     setResumeData(prev => ({
       ...prev,
@@ -208,7 +371,9 @@ const Editor = () => {
       ...prev,
       [section]: [...prev[section], { ...BLANK[section] }],
     }));
+    setFieldErrors(prev => ({ ...prev, [`sec-${section}`]: null }));
   };
+
 
   const updateItem = (section, index, field, value) => {
     setResumeData(prev => ({
@@ -308,7 +473,7 @@ const Editor = () => {
               whileTap={{ scale: 0.95 }}
               onClick={saveResume}
               disabled={saving}
-              className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-medium flex items-center gap-2 disabled:opacity-50 transition-colors"
+              className="px-4 py-2 bg-[#4248f5] hover:bg-[#4248f5] text-white rounded-xl font-medium flex items-center gap-2 disabled:opacity-50 transition-colors"
             >
               <Save className="w-4 h-4" />
               {saving ? 'Saving...' : 'Save'}
@@ -318,7 +483,7 @@ const Editor = () => {
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={exportToPDF}
-              className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-medium flex items-center gap-2 transition-colors"
+              className="px-4 py-2 bg-[#4248f5] hover:bg-[#4248f5] text-white rounded-xl font-medium flex items-center gap-2 transition-colors"
             >
               <Download className="w-4 h-4" />
               Export PDF
@@ -402,7 +567,10 @@ const Editor = () => {
               removeItem={removeItem}
               updateListField={updateListField}
               isPremium={isPremium}
+              fieldErrors={fieldErrors}
+              setFieldErrors={setFieldErrors}
             />
+
           </div>
 
           {/* Preview Panel */}
@@ -417,6 +585,160 @@ const Editor = () => {
           )}
         </div>
       </div>
+
+      <RegisterSaveModal
+        isOpen={showRegisterModal}
+        onClose={() => setShowRegisterModal(false)}
+        onRegisterSuccess={handleRegisterSuccess}
+        actionType={pendingAction}
+        initialName={resumeData.personalInfo?.fullName || ''}
+        initialEmail={resumeData.personalInfo?.email || ''}
+      />
+    </div>
+  );
+};
+
+const RegisterSaveModal = ({ isOpen, onClose, onRegisterSuccess, actionType, initialName = '', initialEmail = '' }) => {
+  const [name, setName] = useState(initialName);
+  const [email, setEmail] = useState(initialEmail);
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { register } = useAuth();
+
+  useEffect(() => {
+    if (isOpen) {
+      setName(initialName || '');
+      setEmail(initialEmail || '');
+    }
+  }, [isOpen, initialName, initialEmail]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const newUser = await register(name, email, password);
+      onClose();
+      await onRegisterSuccess(newUser);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Registration failed');
+      setLoading(false);
+    }
+  };
+
+
+
+  return (
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md"
+    >
+      <motion.div
+        onClick={(e) => e.stopPropagation()}
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="w-full max-w-md glass-effect p-8 rounded-3xl relative border border-white/40 dark:border-white/10 shadow-2xl"
+      >
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        <div className="text-center mb-6">
+          <div className="inline-flex p-3.5 bg-[#4248f5] rounded-2xl mb-3 shadow-lg shadow-[#4248f5]/20">
+            <UserPlus className="w-6 h-6 text-white" />
+          </div>
+          <h2 className="text-2xl font-bold gradient-text">Create Free Account</h2>
+          <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
+            {actionType === 'export'
+              ? 'Save your resume & download your ATS PDF'
+              : 'Save your resume to your dashboard & unlock ATS features'}
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">
+              Full Name
+            </label>
+            <div className="relative">
+              <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full pl-11 pr-4 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4248f5] input-surface text-sm transition-all"
+                placeholder="John Doe"
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">
+              Email
+            </label>
+            <div className="relative">
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full pl-11 pr-4 py-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4248f5] input-surface text-sm transition-all"
+                placeholder="you@example.com"
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">
+              Password
+            </label>
+            <PasswordInput
+              withLock
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              required
+              minLength={8}
+            />
+          </div>
+
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            type="submit"
+            disabled={loading}
+            className="w-full py-3 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl font-semibold shadow-lg hover:shadow-[#4248f5]/30 transition-all disabled:opacity-50 text-sm mt-2"
+          >
+            {loading ? 'Creating account...' : actionType === 'export' ? 'Create Account & Export PDF' : 'Create Account & Save Resume'}
+          </motion.button>
+        </form>
+
+
+
+      </motion.div>
     </div>
   );
 };
@@ -424,34 +746,60 @@ const Editor = () => {
 // ---- Small reusable field helpers -------------------------------------------------
 
 const inputClass =
-  'w-full px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 input-surface';
+  'w-full px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#4248f5] input-surface';
 
-const Field = ({ label, ...props }) => (
+const Field = ({ label, error, id, ...props }) => (
   <div>
     {label && <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{label}</label>}
-    <input className={inputClass} {...props} />
+    <input id={id} className={`${inputClass} ${error ? 'border-red-500 ring-2 ring-red-500/50' : ''}`} {...props} />
+    {error && (
+      <p className="text-xs text-red-500 mt-1 flex items-center gap-1 font-medium">
+        <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
+        {error}
+      </p>
+    )}
   </div>
 );
 
-// Calendar month/year picker. Stores ISO "YYYY-MM"; templates render it as MM/YYYY.
-const MonthField = ({ label, ...props }) => (
+
+// Calendar full date picker (YYYY-MM-DD). Disables dates prior to min.
+const MonthField = ({ label, error, id, min, ...props }) => (
   <div>
     {label && <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{label}</label>}
-    <input type="month" className={inputClass} {...props} />
+    <input id={id} type="date" min={min} className={`${inputClass} ${error ? 'border-red-500 ring-2 ring-red-500/50' : ''}`} {...props} />
+    {error && (
+      <p className="text-xs text-red-500 mt-1 flex items-center gap-1 font-medium">
+        <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
+        {error}
+      </p>
+    )}
   </div>
 );
 
-const SectionHeader = ({ title, onAdd }) => (
-  <div className="flex items-center justify-between mb-4">
-    <h3 className="text-xl font-bold">{title}</h3>
-    <button
-      onClick={onAdd}
-      className="px-3 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-sm font-medium flex items-center gap-1 transition-colors"
-    >
-      <Plus className="w-4 h-4" /> Add
-    </button>
+
+
+
+const SectionHeader = ({ title, onAdd, error, sectionId }) => (
+  <div className="mb-4" id={sectionId}>
+    <div className="flex items-center justify-between">
+      <h3 className="text-xl font-bold">{title}</h3>
+      <button
+        type="button"
+        onClick={onAdd}
+        className="px-3 py-2 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl text-sm font-medium flex items-center gap-1 transition-colors cursor-pointer"
+      >
+        <Plus className="w-4 h-4" /> Add
+      </button>
+    </div>
+    {error && (
+      <p className="text-xs text-red-500 mt-1.5 flex items-center gap-1 font-medium">
+        <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
+        {error}
+      </p>
+    )}
   </div>
 );
+
 
 const RemoveButton = ({ onClick }) => (
   <button
@@ -504,21 +852,21 @@ const AiEnhance = ({ field, text, context, onAccept, hidden }) => {
         type="button"
         onClick={run}
         disabled={loading}
-        className="inline-flex items-center gap-1 text-xs font-semibold text-teal-600 dark:text-teal-400 hover:text-teal-500 disabled:opacity-50 transition-colors"
+        className="inline-flex items-center gap-1 text-xs font-semibold text-[#4248f5] dark:text-[#4248f5] hover:text-[#4248f5] disabled:opacity-50 transition-colors"
       >
         <Sparkles className="w-3.5 h-3.5" />
         {loading ? 'Thinking…' : 'Improve with AI'}
       </button>
 
       {suggestion && (
-        <div className="mt-2 p-3 rounded-lg border border-teal-500/30 bg-teal-500/5">
-          <p className="text-xs font-semibold text-teal-600 dark:text-teal-400 mb-1">AI suggestion</p>
+        <div className="mt-2 p-3 rounded-lg border border-[#4248f5]/30 bg-[#4248f5]/5">
+          <p className="text-xs font-semibold text-[#4248f5] dark:text-[#4248f5] mb-1">AI suggestion</p>
           <p className="text-sm text-gray-700 dark:text-gray-200 whitespace-pre-wrap">{suggestion}</p>
           <div className="flex gap-2 mt-2">
             <button
               type="button"
               onClick={() => { onAccept(suggestion); setSuggestion(null); toast.success('Applied'); }}
-              className="px-3 py-1 text-xs bg-teal-600 hover:bg-teal-500 text-white rounded-md transition-colors"
+              className="px-3 py-1 text-xs bg-[#4248f5] hover:bg-[#4248f5] text-white rounded-md transition-colors"
             >
               Accept
             </button>
@@ -538,7 +886,7 @@ const AiEnhance = ({ field, text, context, onAccept, hidden }) => {
 
 // ---- Editor Form ------------------------------------------------------------------
 
-const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem, updateListField, isPremium }) => {
+const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem, updateListField, isPremium, fieldErrors, setFieldErrors }) => {
   return (
     <div className="space-y-8">
       {/* Personal Info */}
@@ -568,9 +916,6 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
                     return;
                   }
                   try {
-                    // Store the photo inline as a compressed base64 data-URL — no server
-                    // round-trip, so it renders identically in the editor, live preview,
-                    // PDF export and public link with zero CORS/host dependencies.
                     const dataUrl = await compressImage(file);
                     updatePersonalInfo('photo', dataUrl);
                   } catch (err) {
@@ -594,24 +939,38 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
 
         <div className="grid gap-4">
           <Field
-            placeholder="Full Name"
+            id="personal-info-fullName"
+            label="Full Name *"
+            placeholder="e.g. John Doe"
             value={data.personalInfo.fullName}
-            onChange={(e) => updatePersonalInfo('fullName', e.target.value)}
+            error={fieldErrors?.fullName}
+            onChange={(e) => {
+              updatePersonalInfo('fullName', e.target.value);
+              if (fieldErrors?.fullName && setFieldErrors) setFieldErrors((prev) => ({ ...prev, fullName: null }));
+            }}
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field
+              id="personal-info-email"
               type="email"
-              placeholder="Email"
+              label="Email *"
+              placeholder="e.g. john@example.com"
               value={data.personalInfo.email}
-              onChange={(e) => updatePersonalInfo('email', e.target.value)}
+              error={fieldErrors?.email}
+              onChange={(e) => {
+                updatePersonalInfo('email', e.target.value);
+                if (fieldErrors?.email && setFieldErrors) setFieldErrors((prev) => ({ ...prev, email: null }));
+              }}
             />
             <Field
               type="tel"
-              placeholder="Phone"
+              label="Phone"
+              placeholder="e.g. +1 234 567 8900"
               value={data.personalInfo.phone}
               onChange={(e) => updatePersonalInfo('phone', e.target.value)}
             />
           </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field
               placeholder="Location"
@@ -636,12 +995,27 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
               onChange={(e) => updatePersonalInfo('github', e.target.value)}
             />
           </div>
-          <textarea
-            placeholder="Professional Summary"
-            value={data.personalInfo.summary}
-            onChange={(e) => updatePersonalInfo('summary', e.target.value)}
-            className="w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 input-surface min-h-[100px]"
-          />
+          <div>
+            <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Career Summary *</label>
+            <textarea
+              id="personal-info-summary"
+              placeholder="Career Summary *"
+              value={data.personalInfo.summary}
+              onChange={(e) => {
+                updatePersonalInfo('summary', e.target.value);
+                if (fieldErrors?.summary && setFieldErrors) setFieldErrors((prev) => ({ ...prev, summary: null }));
+              }}
+              className={`w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4248f5] input-surface min-h-[100px] ${
+                fieldErrors?.summary ? 'border-red-500 ring-2 ring-red-500/50' : ''
+              }`}
+            />
+            {fieldErrors?.summary && (
+              <p className="text-xs text-red-500 mt-1 flex items-center gap-1 font-medium">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
+                {fieldErrors.summary}
+              </p>
+            )}
+          </div>
           <AiEnhance
             field="summary"
             text={data.personalInfo.summary}
@@ -654,53 +1028,102 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
 
       {/* Experience */}
       <section>
-        <SectionHeader title="Experience" onAdd={() => addItem('experience')} />
+        <SectionHeader title="Experience *" onAdd={() => addItem('experience')} error={fieldErrors?.['sec-experience']} sectionId="sec-header-experience" />
         {data.experience.map((exp, index) => (
           <Card key={index}>
             <div className="grid grid-cols-2 gap-2">
               <Field
-                placeholder="Company"
+                id={`exp-${index}-company`}
+                label="Company *"
+                placeholder="Company *"
                 value={exp.company}
-                onChange={(e) => updateItem('experience', index, 'company', e.target.value)}
+                error={fieldErrors?.[`exp-${index}-company`]}
+                onChange={(e) => {
+                  updateItem('experience', index, 'company', e.target.value);
+                  if (fieldErrors?.[`exp-${index}-company`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`exp-${index}-company`]: null }));
+                }}
               />
               <Field
-                placeholder="Position"
+                id={`exp-${index}-position`}
+                label="Position *"
+                placeholder="Position / Job Title *"
                 value={exp.position}
-                onChange={(e) => updateItem('experience', index, 'position', e.target.value)}
+                error={fieldErrors?.[`exp-${index}-position`]}
+                onChange={(e) => {
+                  updateItem('experience', index, 'position', e.target.value);
+                  if (fieldErrors?.[`exp-${index}-position`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`exp-${index}-position`]: null }));
+                }}
               />
             </div>
+
             <Field
-              placeholder="Location"
+              id={`exp-${index}-location`}
+              label="Location *"
+              placeholder="Location *"
               value={exp.location}
-              onChange={(e) => updateItem('experience', index, 'location', e.target.value)}
+              error={fieldErrors?.[`exp-${index}-location`]}
+              onChange={(e) => {
+                updateItem('experience', index, 'location', e.target.value);
+                if (fieldErrors?.[`exp-${index}-location`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`exp-${index}-location`]: null }));
+              }}
             />
             <div className="grid grid-cols-2 gap-2">
               <MonthField
-                label="Start date"
+                id={`exp-${index}-startDate`}
+                label="Start date *"
                 value={exp.startDate}
-                onChange={(e) => updateItem('experience', index, 'startDate', e.target.value)}
+                error={fieldErrors?.[`exp-${index}-startDate`]}
+                onChange={(e) => {
+                  updateItem('experience', index, 'startDate', e.target.value);
+                  if (fieldErrors?.[`exp-${index}-startDate`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`exp-${index}-startDate`]: null }));
+                }}
               />
               <MonthField
-                label="End date"
+                id={`exp-${index}-endDate`}
+                label="End date *"
                 value={exp.endDate}
+                min={exp.startDate}
                 disabled={exp.current}
-                onChange={(e) => updateItem('experience', index, 'endDate', e.target.value)}
+                error={fieldErrors?.[`exp-${index}-endDate`]}
+                onChange={(e) => {
+                  updateItem('experience', index, 'endDate', e.target.value);
+                  if (fieldErrors?.[`exp-${index}-endDate`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`exp-${index}-endDate`]: null }));
+                }}
               />
             </div>
             <label className="flex items-center gap-2 text-sm text-gray-600">
               <input
                 type="checkbox"
                 checked={!!exp.current}
-                onChange={(e) => updateItem('experience', index, 'current', e.target.checked)}
+                onChange={(e) => {
+                  updateItem('experience', index, 'current', e.target.checked);
+                  if (e.target.checked && fieldErrors?.[`exp-${index}-endDate`] && setFieldErrors) {
+                    setFieldErrors((prev) => ({ ...prev, [`exp-${index}-endDate`]: null }));
+                  }
+                }}
               />
               I currently work here
             </label>
-            <textarea
-              placeholder="Description"
-              value={exp.description}
-              onChange={(e) => updateItem('experience', index, 'description', e.target.value)}
-              className={`${inputClass} min-h-[80px]`}
-            />
+            <div>
+              <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Description *</label>
+              <textarea
+                id={`exp-${index}-description`}
+                placeholder="Description *"
+                value={exp.description}
+                onChange={(e) => {
+                  updateItem('experience', index, 'description', e.target.value);
+                  if (fieldErrors?.[`exp-${index}-description`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`exp-${index}-description`]: null }));
+                }}
+                className={`${inputClass} min-h-[80px] ${fieldErrors?.[`exp-${index}-description`] ? 'border-red-500 ring-2 ring-red-500/50' : ''}`}
+              />
+              {fieldErrors?.[`exp-${index}-description`] && (
+                <p className="text-xs text-red-500 mt-1 flex items-center gap-1 font-medium">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
+                  {fieldErrors[`exp-${index}-description`]}
+                </p>
+              )}
+            </div>
+
             <AiEnhance
               field="experience"
               text={exp.description}
@@ -715,44 +1138,76 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
 
       {/* Education */}
       <section>
-        <SectionHeader title="Education" onAdd={() => addItem('education')} />
+        <SectionHeader title="Education *" onAdd={() => addItem('education')} error={fieldErrors?.['sec-education']} sectionId="sec-header-education" />
         {data.education.map((edu, index) => (
           <Card key={index}>
             <Field
-              placeholder="Institution"
+              id={`edu-${index}-institution`}
+              label="Institution *"
+              placeholder="Institution / School *"
               value={edu.institution}
-              onChange={(e) => updateItem('education', index, 'institution', e.target.value)}
+              error={fieldErrors?.[`edu-${index}-institution`]}
+              onChange={(e) => {
+                updateItem('education', index, 'institution', e.target.value);
+                if (fieldErrors?.[`edu-${index}-institution`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`edu-${index}-institution`]: null }));
+              }}
             />
             <div className="grid grid-cols-2 gap-2">
               <Field
-                placeholder="Degree (e.g. B.Sc.)"
+                id={`edu-${index}-degree`}
+                label="Degree *"
+                placeholder="Degree (e.g. B.Sc.) *"
                 value={edu.degree}
-                onChange={(e) => updateItem('education', index, 'degree', e.target.value)}
+                error={fieldErrors?.[`edu-${index}-degree`]}
+                onChange={(e) => {
+                  updateItem('education', index, 'degree', e.target.value);
+                  if (fieldErrors?.[`edu-${index}-degree`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`edu-${index}-degree`]: null }));
+                }}
               />
               <Field
-                placeholder="Field of Study"
+                id={`edu-${index}-field`}
+                label="Field of Study *"
+                placeholder="Field of Study *"
                 value={edu.field}
-                onChange={(e) => updateItem('education', index, 'field', e.target.value)}
+                error={fieldErrors?.[`edu-${index}-field`]}
+                onChange={(e) => {
+                  updateItem('education', index, 'field', e.target.value);
+                  if (fieldErrors?.[`edu-${index}-field`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`edu-${index}-field`]: null }));
+                }}
               />
             </div>
+
             <div className="grid grid-cols-3 gap-2">
               <MonthField
-                label="Start date"
+                id={`edu-${index}-startDate`}
+                label="Start date *"
                 value={edu.startDate}
-                onChange={(e) => updateItem('education', index, 'startDate', e.target.value)}
+                error={fieldErrors?.[`edu-${index}-startDate`]}
+                onChange={(e) => {
+                  updateItem('education', index, 'startDate', e.target.value);
+                  if (fieldErrors?.[`edu-${index}-startDate`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`edu-${index}-startDate`]: null }));
+                }}
               />
               <MonthField
-                label="End date"
+                id={`edu-${index}-endDate`}
+                label="End date *"
                 value={edu.endDate}
-                onChange={(e) => updateItem('education', index, 'endDate', e.target.value)}
+                min={edu.startDate}
+                error={fieldErrors?.[`edu-${index}-endDate`]}
+                onChange={(e) => {
+                  updateItem('education', index, 'endDate', e.target.value);
+                  if (fieldErrors?.[`edu-${index}-endDate`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`edu-${index}-endDate`]: null }));
+                }}
               />
+
               <Field
-                label="GPA"
+                label="GPA (Optional)"
                 placeholder="e.g. 3.8"
                 value={edu.gpa}
                 onChange={(e) => updateItem('education', index, 'gpa', e.target.value)}
               />
             </div>
+
             <RemoveButton onClick={() => removeItem('education', index)} />
           </Card>
         ))}
@@ -760,16 +1215,22 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
 
       {/* Skills */}
       <section>
-        <SectionHeader title="Skills" onAdd={() => addItem('skills')} />
+        <SectionHeader title="Skills *" onAdd={() => addItem('skills')} error={fieldErrors?.['sec-skills']} sectionId="sec-header-skills" />
         {data.skills.map((skill, index) => (
           <Card key={index}>
             <Field
-              placeholder="Category (e.g. Languages)"
+              id={`sk-${index}-category`}
+              label="Skill Category *"
+              placeholder="Category (e.g. Languages) *"
               value={skill.category}
-              onChange={(e) => updateItem('skills', index, 'category', e.target.value)}
+              error={fieldErrors?.[`sk-${index}-category`]}
+              onChange={(e) => {
+                updateItem('skills', index, 'category', e.target.value);
+                if (fieldErrors?.[`sk-${index}-category`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`sk-${index}-category`]: null }));
+              }}
             />
-            <div className="mt-2">
-              <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Skills (max 8)</label>
+            <div className="mt-2" id={`sk-${index}-items`}>
+              <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Skills (max 8) *</label>
               <CreatableSelect
                 isMulti
                 noOptionsMessage={() => null}
@@ -792,6 +1253,9 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
                     return;
                   }
                   updateItem('skills', index, 'items', cleanedNew.slice(0, 8));
+                  if (cleanedNew.length > 0 && fieldErrors?.[`sk-${index}-items`] && setFieldErrors) {
+                    setFieldErrors((prev) => ({ ...prev, [`sk-${index}-items`]: null }));
+                  }
                 }}
                 placeholder="Type a skill and press Enter..."
                 className="text-sm text-gray-900"
@@ -800,14 +1264,21 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
                   control: (baseStyles) => ({
                     ...baseStyles,
                     backgroundColor: 'transparent',
-                    borderColor: 'rgba(156, 163, 175, 0.3)',
+                    borderColor: fieldErrors?.[`sk-${index}-items`] ? '#ef4444' : 'rgba(156, 163, 175, 0.3)',
                     borderRadius: '0.75rem',
                     padding: '2px',
                     boxShadow: 'none',
                   })
                 }}
               />
+              {fieldErrors?.[`sk-${index}-items`] && (
+                <p className="text-xs text-red-500 mt-1 flex items-center gap-1 font-medium">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
+                  {fieldErrors[`sk-${index}-items`]}
+                </p>
+              )}
             </div>
+
             <RemoveButton onClick={() => removeItem('skills', index)} />
           </Card>
         ))}
@@ -815,20 +1286,41 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
 
       {/* Projects */}
       <section>
-        <SectionHeader title="Projects" onAdd={() => addItem('projects')} />
+        <SectionHeader title="Projects *" onAdd={() => addItem('projects')} error={fieldErrors?.['sec-projects']} sectionId="sec-header-projects" />
+
         {data.projects.map((project, index) => (
           <Card key={index}>
             <Field
-              placeholder="Project Name"
+              id={`proj-${index}-name`}
+              label="Project Name *"
+              placeholder="Project Name *"
               value={project.name}
-              onChange={(e) => updateItem('projects', index, 'name', e.target.value)}
+              error={fieldErrors?.[`proj-${index}-name`]}
+              onChange={(e) => {
+                updateItem('projects', index, 'name', e.target.value);
+                if (fieldErrors?.[`proj-${index}-name`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`proj-${index}-name`]: null }));
+              }}
             />
-            <textarea
-              placeholder="Description"
-              value={project.description}
-              onChange={(e) => updateItem('projects', index, 'description', e.target.value)}
-              className={`${inputClass} min-h-[70px]`}
-            />
+
+            <div>
+              <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Description *</label>
+              <textarea
+                id={`proj-${index}-description`}
+                placeholder="Description *"
+                value={project.description}
+                onChange={(e) => {
+                  updateItem('projects', index, 'description', e.target.value);
+                  if (fieldErrors?.[`proj-${index}-description`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`proj-${index}-description`]: null }));
+                }}
+                className={`${inputClass} min-h-[70px] ${fieldErrors?.[`proj-${index}-description`] ? 'border-red-500 ring-2 ring-red-500/50' : ''}`}
+              />
+              {fieldErrors?.[`proj-${index}-description`] && (
+                <p className="text-xs text-red-500 mt-1 flex items-center gap-1 font-medium">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
+                  {fieldErrors[`proj-${index}-description`]}
+                </p>
+              )}
+            </div>
             <AiEnhance
               field="project"
               text={project.description}
@@ -836,8 +1328,8 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
               onAccept={(v) => updateItem('projects', index, 'description', v)}
               hidden={isPremium}
             />
-            <div className="mt-2">
-              <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Technologies (max 20)</label>
+            <div className="mt-2" id={`proj-${index}-tech`}>
+              <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Technologies (max 20) *</label>
               <CreatableSelect
                 isMulti
                 noOptionsMessage={() => null}
@@ -860,6 +1352,9 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
                     return;
                   }
                   updateItem('projects', index, 'technologies', cleanedNew.slice(0, 20));
+                  if (cleanedNew.length > 0 && fieldErrors?.[`proj-${index}-tech`] && setFieldErrors) {
+                    setFieldErrors((prev) => ({ ...prev, [`proj-${index}-tech`]: null }));
+                  }
                 }}
                 placeholder="Type a technology and press Enter..."
                 className="text-sm text-gray-900"
@@ -868,31 +1363,54 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
                   control: (baseStyles) => ({
                     ...baseStyles,
                     backgroundColor: 'transparent',
-                    borderColor: 'rgba(156, 163, 175, 0.3)',
+                    borderColor: fieldErrors?.[`proj-${index}-tech`] ? '#ef4444' : 'rgba(156, 163, 175, 0.3)',
                     borderRadius: '0.75rem',
                     padding: '2px',
                     boxShadow: 'none',
                   })
                 }}
               />
+              {fieldErrors?.[`proj-${index}-tech`] && (
+                <p className="text-xs text-red-500 mt-1 flex items-center gap-1 font-medium">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
+                  {fieldErrors[`proj-${index}-tech`]}
+                </p>
+              )}
             </div>
             <Field
-              placeholder="Link"
+              id={`proj-${index}-link`}
+              label="Project Link *"
+              placeholder="Project Link (e.g. https://github.com/user/project) *"
               value={project.link}
-              onChange={(e) => updateItem('projects', index, 'link', e.target.value)}
+              error={fieldErrors?.[`proj-${index}-link`]}
+              onChange={(e) => {
+                updateItem('projects', index, 'link', e.target.value);
+                if (fieldErrors?.[`proj-${index}-link`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`proj-${index}-link`]: null }));
+              }}
             />
             <div className="grid grid-cols-2 gap-2">
               <MonthField
-                label="Start date"
+                id={`proj-${index}-startDate`}
+                label="Start date *"
                 value={project.startDate}
-                onChange={(e) => updateItem('projects', index, 'startDate', e.target.value)}
+                error={fieldErrors?.[`proj-${index}-startDate`]}
+                onChange={(e) => {
+                  updateItem('projects', index, 'startDate', e.target.value);
+                  if (fieldErrors?.[`proj-${index}-startDate`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`proj-${index}-startDate`]: null }));
+                }}
               />
               <MonthField
-                label="End date"
+                id={`proj-${index}-endDate`}
+                label="End date *"
                 value={project.endDate}
-                onChange={(e) => updateItem('projects', index, 'endDate', e.target.value)}
+                error={fieldErrors?.[`proj-${index}-endDate`]}
+                onChange={(e) => {
+                  updateItem('projects', index, 'endDate', e.target.value);
+                  if (fieldErrors?.[`proj-${index}-endDate`] && setFieldErrors) setFieldErrors((prev) => ({ ...prev, [`proj-${index}-endDate`]: null }));
+                }}
               />
             </div>
+
             <RemoveButton onClick={() => removeItem('projects', index)} />
           </Card>
         ))}
@@ -970,6 +1488,7 @@ const EditorForm = ({ data, updatePersonalInfo, addItem, updateItem, removeItem,
               value={ach.detail}
               onChange={(e) => updateItem('achievements', index, 'detail', e.target.value)}
             />
+
             <div className="grid grid-cols-2 gap-2">
               <Field
                 placeholder="Metric (e.g. +20% Revenue)"
@@ -1007,7 +1526,7 @@ const CustomizePanel = ({ customization, onChange }) => {
   return (
     <div className="glass-effect p-5 rounded-2xl mb-6">
       <h3 className="font-bold flex items-center gap-2 mb-4">
-        <Palette className="w-4 h-4 text-teal-600 dark:text-teal-400" /> Premium Customization
+        <Palette className="w-4 h-4 text-[#4248f5] dark:text-[#4248f5]" /> Premium Customization
       </h3>
 
       <div className="grid md:grid-cols-2 gap-6">
@@ -1050,7 +1569,7 @@ const CustomizePanel = ({ customization, onChange }) => {
           <select
             value={c.fontFamily || ''}
             onChange={(e) => onChange('fontFamily', e.target.value)}
-            className="w-full px-3 py-2 rounded-lg input-surface focus:outline-none focus:ring-2 focus:ring-teal-500"
+            className="w-full px-3 py-2 rounded-lg input-surface focus:outline-none focus:ring-2 focus:ring-[#4248f5]"
           >
             {FONT_OPTIONS.map((f) => (
               <option key={f.label} value={f.value}>{f.label}</option>
@@ -1147,20 +1666,20 @@ const TailorPanel = ({ resume }) => {
   return (
     <div className="glass-effect p-5 rounded-2xl mb-6">
       <h3 className="font-bold flex items-center gap-2 mb-3">
-        <Target className="w-4 h-4 text-teal-600 dark:text-teal-400" /> Tailor to Job
+        <Target className="w-4 h-4 text-[#4248f5] dark:text-[#4248f5]" /> Tailor to Job
       </h3>
 
       <textarea
         value={jd}
         onChange={(e) => setJd(e.target.value)}
         placeholder="Paste the job description here…"
-        className="w-full px-3 py-2 rounded-lg input-surface focus:outline-none focus:ring-2 focus:ring-teal-500 min-h-[110px] mb-3"
+        className="w-full px-3 py-2 rounded-lg input-surface focus:outline-none focus:ring-2 focus:ring-[#4248f5] min-h-[110px] mb-3"
       />
       <div className="flex flex-wrap gap-2 mb-4">
         <button onClick={runMatch} disabled={loadingMatch} className="px-4 py-2 text-sm glass-effect rounded-lg disabled:opacity-50">
           {loadingMatch ? 'Analyzing…' : 'Analyze match'}
         </button>
-        <button onClick={runAi} disabled={loadingAi} className="px-4 py-2 text-sm bg-teal-600 hover:bg-teal-500 text-white rounded-lg disabled:opacity-50 transition-colors flex items-center gap-1">
+        <button onClick={runAi} disabled={loadingAi} className="px-4 py-2 text-sm bg-[#4248f5] hover:bg-[#4248f5] text-white rounded-lg disabled:opacity-50 transition-colors flex items-center gap-1">
           <Sparkles className="w-4 h-4" /> {loadingAi ? 'Tailoring…' : 'Tailor with AI'}
         </button>
       </div>
@@ -1173,13 +1692,13 @@ const TailorPanel = ({ resume }) => {
             <span className="text-gray-500 dark:text-gray-400">{match.covered}/{match.total} keywords</span>
           </div>
           <div className="h-2 rounded-full bg-gray-200 dark:bg-white/10 overflow-hidden mb-3">
-            <div className="h-2 rounded-full bg-teal-500" style={{ width: `${match.score}%` }} />
+            <div className="h-2 rounded-full bg-[#4248f5]" style={{ width: `${match.score}%` }} />
           </div>
           <div className="flex flex-wrap gap-1.5">
             {match.keywords.map((k, i) => (
               <span
                 key={i}
-                className={`text-xs px-2 py-0.5 rounded-full ${k.covered ? 'bg-teal-500/15 text-teal-700 dark:text-teal-300' : 'bg-gray-400/15 text-gray-500 dark:text-gray-400 line-through'}`}
+                className={`text-xs px-2 py-0.5 rounded-full ${k.covered ? 'bg-[#4248f5]/15 text-[#4248f5] dark:text-[#4248f5]' : 'bg-gray-400/15 text-gray-500 dark:text-gray-400 line-through'}`}
               >
                 {k.term}
               </span>
@@ -1204,7 +1723,7 @@ const TailorPanel = ({ resume }) => {
           )}
           <div className="grid md:grid-cols-2 gap-4 mb-4">
             <div>
-              <p className="text-xs font-semibold text-teal-600 dark:text-teal-400 mb-1">Covered ({aiResult.matchReport?.covered?.length || 0})</p>
+              <p className="text-xs font-semibold text-[#4248f5] dark:text-[#4248f5] mb-1">Covered ({aiResult.matchReport?.covered?.length || 0})</p>
               <ul className="text-xs text-gray-600 dark:text-gray-300 space-y-1">
                 {(aiResult.matchReport?.covered || []).map((c, i) => (
                   <li key={i}><span className="font-medium">{c.requirement}</span> — {c.evidence}</li>
@@ -1220,7 +1739,7 @@ const TailorPanel = ({ resume }) => {
               </ul>
             </div>
           </div>
-          <button onClick={createVariant} disabled={creating} className="px-4 py-2 text-sm bg-teal-600 hover:bg-teal-500 text-white rounded-lg disabled:opacity-50 transition-colors">
+          <button onClick={createVariant} disabled={creating} className="px-4 py-2 text-sm bg-[#4248f5] hover:bg-[#4248f5] text-white rounded-lg disabled:opacity-50 transition-colors">
             {creating ? 'Creating…' : 'Save as tailored resume'}
           </button>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
@@ -1269,7 +1788,7 @@ const AtsPanel = ({ resume }) => {
     <div className="glass-effect p-5 rounded-2xl mb-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <h3 className="font-bold flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-teal-600 dark:text-teal-400" /> ATS Check
+          <ShieldCheck className="w-4 h-4 text-[#4248f5] dark:text-[#4248f5]" /> ATS Check
         </h3>
         <button onClick={run} className="px-3 py-1.5 text-sm glass-effect rounded-lg">Re-run</button>
       </div>
@@ -1283,7 +1802,7 @@ const AtsPanel = ({ resume }) => {
           </span>
         </div>
         <div className="h-2 rounded-full bg-gray-200 dark:bg-white/10 overflow-hidden">
-          <div className="h-2 rounded-full bg-teal-500" style={{ width: `${pct}%` }} />
+          <div className="h-2 rounded-full bg-[#4248f5]" style={{ width: `${pct}%` }} />
         </div>
       </div>
 
@@ -1369,7 +1888,7 @@ const GithubImportPanel = ({ onImport }) => {
   return (
     <div className="glass-effect p-5 rounded-2xl mb-6">
       <h3 className="font-bold flex items-center gap-2 mb-3">
-        <Github className="w-4 h-4 text-teal-600 dark:text-teal-400" /> Import from GitHub
+        <Github className="w-4 h-4 text-[#4248f5] dark:text-[#4248f5]" /> Import from GitHub
       </h3>
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
@@ -1378,12 +1897,12 @@ const GithubImportPanel = ({ onImport }) => {
           onChange={(e) => setUsername(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && fetchRepos()}
           placeholder="GitHub username"
-          className="flex-1 min-w-[180px] px-3 py-2 rounded-lg input-surface focus:outline-none focus:ring-2 focus:ring-teal-500"
+          className="flex-1 min-w-[180px] px-3 py-2 rounded-lg input-surface focus:outline-none focus:ring-2 focus:ring-[#4248f5]"
         />
         <button
           onClick={fetchRepos}
           disabled={loading}
-          className="px-4 py-2 text-sm bg-teal-600 hover:bg-teal-500 text-white rounded-lg disabled:opacity-50 transition-colors"
+          className="px-4 py-2 text-sm bg-[#4248f5] hover:bg-[#4248f5] text-white rounded-lg disabled:opacity-50 transition-colors"
         >
           {loading ? 'Fetching…' : 'Fetch repos'}
         </button>
@@ -1400,7 +1919,7 @@ const GithubImportPanel = ({ onImport }) => {
                     <span className="font-semibold">{p.name}</span>
                     {p.stars > 0 && <span className="text-xs text-gray-500 dark:text-gray-400">★ {p.stars}</span>}
                     {(p.technologies || []).slice(0, 4).map((t, ti) => (
-                      <span key={ti} className="text-xs px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300">{t}</span>
+                      <span key={ti} className="text-xs px-2 py-0.5 rounded-full bg-[#4248f5]/10 text-[#4248f5] dark:text-[#4248f5]">{t}</span>
                     ))}
                   </div>
                   {p.description && <p className="text-sm text-gray-600 dark:text-gray-300 truncate">{p.description}</p>}
@@ -1410,7 +1929,7 @@ const GithubImportPanel = ({ onImport }) => {
           </ul>
           <button
             onClick={importSelected}
-            className="px-4 py-2 text-sm bg-teal-600 hover:bg-teal-500 text-white rounded-lg transition-colors"
+            className="px-4 py-2 text-sm bg-[#4248f5] hover:bg-[#4248f5] text-white rounded-lg transition-colors"
           >
             Add selected to projects
           </button>
@@ -1492,14 +2011,14 @@ const SharePanel = ({ resumeId }) => {
     <div className="glass-effect p-5 rounded-2xl mb-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <h3 className="font-bold flex items-center gap-2">
-          <Share2 className="w-4 h-4 text-teal-600 dark:text-teal-400" /> Share &amp; Analytics
+          <Share2 className="w-4 h-4 text-[#4248f5] dark:text-[#4248f5]" /> Share &amp; Analytics
         </h3>
         {info?.published ? (
           <button onClick={unpublish} disabled={busy} className="px-3 py-1.5 text-sm glass-effect rounded-lg disabled:opacity-50">
             Unpublish
           </button>
         ) : (
-          <button onClick={publish} disabled={busy} className="px-3 py-1.5 text-sm bg-teal-600 hover:bg-teal-500 text-white rounded-lg disabled:opacity-50 transition-colors">
+          <button onClick={publish} disabled={busy} className="px-3 py-1.5 text-sm bg-[#4248f5] hover:bg-[#4248f5] text-white rounded-lg disabled:opacity-50 transition-colors">
             Publish public link
           </button>
         )}
@@ -1509,15 +2028,15 @@ const SharePanel = ({ resumeId }) => {
         <>
           <div className="flex flex-wrap items-center gap-2 mb-4">
             <input readOnly value={publicUrl} className="flex-1 min-w-[200px] px-3 py-2 rounded-lg input-surface text-sm" />
-            <button onClick={copy} className="px-3 py-2 text-sm bg-teal-600 hover:bg-teal-500 text-white rounded-lg transition-colors">Copy</button>
+            <button onClick={copy} className="px-3 py-2 text-sm bg-[#4248f5] hover:bg-[#4248f5] text-white rounded-lg transition-colors">Copy</button>
             <a href={publicUrl} target="_blank" rel="noreferrer" className="px-3 py-2 text-sm glass-effect rounded-lg text-gray-700 dark:text-gray-200">Open</a>
           </div>
           <div className="grid grid-cols-2 gap-3 mb-3">
-            <div className="p-3 rounded-xl bg-teal-500/10 border border-teal-500/20">
+            <div className="p-3 rounded-xl bg-[#4248f5]/10 border border-[#4248f5]/20">
               <p className="text-2xl font-bold">{info.total}</p>
               <p className="text-xs text-gray-600 dark:text-gray-300">Total views</p>
             </div>
-            <div className="p-3 rounded-xl bg-teal-500/10 border border-teal-500/20">
+            <div className="p-3 rounded-xl bg-[#4248f5]/10 border border-[#4248f5]/20">
               <p className="text-2xl font-bold">{info.last7Days}</p>
               <p className="text-xs text-gray-600 dark:text-gray-300">Last 7 days</p>
             </div>
@@ -1666,7 +2185,7 @@ const PaymentModal = ({ templateId, onSuccess, onCancel }) => {
             onClick={() => setGateway('razorpay')}
             className={`flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all ${
               gateway === 'razorpay'
-                ? 'bg-teal-600 text-white'
+                ? 'bg-[#4248f5] text-white'
                 : 'text-gray-600 dark:text-gray-300 hover:bg-white/50 dark:hover:bg-white/10'
             }`}
           >
@@ -1677,7 +2196,7 @@ const PaymentModal = ({ templateId, onSuccess, onCancel }) => {
             onClick={() => setGateway('paypal')}
             className={`flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all ${
               gateway === 'paypal'
-                ? 'bg-teal-600 text-white'
+                ? 'bg-[#4248f5] text-white'
                 : 'text-gray-600 dark:text-gray-300 hover:bg-white/50 dark:hover:bg-white/10'
             }`}
           >
@@ -1690,7 +2209,7 @@ const PaymentModal = ({ templateId, onSuccess, onCancel }) => {
             type="button"
             onClick={payWithRazorpay}
             disabled={processing}
-            className="w-full py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold disabled:opacity-50 transition-colors"
+            className="w-full py-3 bg-[#4248f5] hover:bg-[#4248f5] text-white rounded-xl font-semibold disabled:opacity-50 transition-colors"
           >
             {processing ? 'Processing…' : `Pay ${info.inr} with Razorpay`}
           </button>

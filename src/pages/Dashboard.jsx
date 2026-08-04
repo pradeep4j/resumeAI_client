@@ -89,14 +89,14 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="min-h-screen pt-32 px-6 pb-20">
+    <div className="min-h-screen pt-32 px-6 pb-20 selection:bg-[#4248f5]/30">
       <div className="max-w-7xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="mb-12"
         >
-          <h1 className="text-5xl font-bold mb-4 gradient-text">
+          <h1 className="text-5xl font-extrabold mb-4 gradient-text">
             My Resumes
           </h1>
           <p className="text-xl text-gray-600 dark:text-gray-300">
@@ -108,7 +108,7 @@ const Dashboard = () => {
 
         {loading ? (
           <div className="text-center py-20">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-teal-600 dark:border-teal-400"></div>
+            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#4248f5]"></div>
           </div>
         ) : (
           <div className="flex flex-wrap justify-center gap-8">
@@ -116,10 +116,10 @@ const Dashboard = () => {
             <Link to="/templates">
               <motion.div
                 whileHover={{ scale: 1.03, y: -6 }}
-                className="glass-effect rounded-3xl border-2 border-dashed border-teal-400/60 hover:border-teal-500 transition-all cursor-pointer flex flex-col items-center justify-center"
+                className="spatial-glass rounded-3xl border-2 border-dashed border-[#4248f5]/60 hover:border-[#4248f5] transition-all cursor-pointer flex flex-col items-center justify-center shadow-xl"
                 style={{ width: 300, minHeight: 360 }}
               >
-                <div className="p-6 bg-teal-600 rounded-full mb-4">
+                <div className="p-6 bg-[#4248f5] rounded-full mb-4 shadow-lg shadow-[#4248f5]/30">
                   <Plus className="w-12 h-12 text-white" />
                 </div>
                 <h3 className="text-2xl font-bold text-gray-700 dark:text-gray-100">Create New</h3>
@@ -127,7 +127,7 @@ const Dashboard = () => {
               </motion.div>
             </Link>
 
-            {/* Existing Resumes — live preview (with photo) + Free/price badge */}
+            {/* Existing Resumes */}
             {resumes.map((resume, index) => {
               const meta = templateMeta(resume.templateId);
               return (
@@ -137,12 +137,12 @@ const Dashboard = () => {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: Math.min(index * 0.06, 0.4) }}
                   whileHover={{ y: -8 }}
-                  className="group glass-effect rounded-3xl overflow-hidden"
+                  className="group spatial-glass rounded-3xl overflow-hidden border border-white/50 dark:border-white/10 hover:border-[#4248f5]/50 transition-all duration-300 shadow-xl"
                   style={{ width: 300 }}
                 >
                   <div className="h-52 overflow-hidden bg-white relative border-b border-white/40 dark:border-white/10">
                     <TemplateThumb templateId={resume.templateId} data={resume} width={300} />
-                    <span className={`absolute top-3 right-3 text-xs px-2.5 py-1 rounded-full font-medium ${meta.free ? 'bg-green-500 text-white' : 'bg-amber-500 text-white'}`}>
+                    <span className={`absolute top-3 right-3 text-xs px-2.5 py-1 rounded-full font-medium ${meta.free ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}`}>
                       {meta.free ? 'Free' : meta.price}
                     </span>
                   </div>
@@ -160,7 +160,7 @@ const Dashboard = () => {
                         <motion.button
                           whileHover={{ scale: 1.04 }}
                           whileTap={{ scale: 0.96 }}
-                          className="w-full py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition-colors"
+                          className="w-full py-2 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition-colors shadow-md"
                         >
                           <Edit className="w-4 h-4" /> Edit
                         </motion.button>
@@ -170,7 +170,7 @@ const Dashboard = () => {
                         whileHover={{ scale: 1.04 }}
                         whileTap={{ scale: 0.96 }}
                         onClick={() => setSharingResume(resume)}
-                        className="p-2 bg-teal-50 dark:bg-teal-500/10 text-teal-600 dark:text-teal-400 rounded-xl hover:bg-teal-100 dark:hover:bg-teal-500/20 transition-colors"
+                        className="p-2 bg-[#4248f5]/10 text-[#4248f5] dark:text-[#4248f5] rounded-xl hover:bg-[#4248f5]/20 transition-colors"
                         title="Share Resume"
                       >
                         <Share2 className="w-5 h-5" />
@@ -206,12 +206,12 @@ const Dashboard = () => {
                 initial={{ scale: 0.95, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.95, opacity: 0 }}
-                className="bg-white dark:bg-slate-900 rounded-3xl p-6 max-w-md w-full shadow-2xl border border-teal-500/20"
+                className="bg-white dark:bg-slate-900 rounded-3xl p-6 max-w-md w-full shadow-2xl border border-[#4248f5]/20"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-xl font-bold flex items-center gap-2">
-                    <Share2 className="w-5 h-5 text-teal-600 dark:text-teal-400" /> Share Resume
+                    <Share2 className="w-5 h-5 text-[#4248f5]" /> Share Resume
                   </h3>
                   <button onClick={() => setSharingResume(null)} className="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800">
                     <X className="w-5 h-5" />
@@ -232,7 +232,7 @@ const Dashboard = () => {
                       />
                       <button
                         onClick={() => copyShareLink(sharingResume.share.slug)}
-                        className="p-2.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl transition-colors"
+                        className="p-2.5 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl transition-colors"
                         title="Copy Link"
                       >
                         <Copy className="w-4 h-4" />
@@ -261,7 +261,7 @@ const Dashboard = () => {
                     <button
                       onClick={() => handlePublish(sharingResume._id)}
                       disabled={publishing}
-                      className="w-full py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold transition-colors disabled:opacity-50"
+                      className="w-full py-3 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl font-semibold transition-colors disabled:opacity-50 shadow-md"
                     >
                       {publishing ? 'Publishing...' : 'Publish Public Link'}
                     </button>
@@ -284,7 +284,7 @@ const Dashboard = () => {
             <Link to="/templates">
               <motion.button
                 whileHover={{ scale: 1.05 }}
-                className="px-8 py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold transition-colors"
+                className="px-8 py-3 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl font-semibold transition-colors shadow-lg"
               >
                 Browse Templates
               </motion.button>
@@ -296,4 +296,9 @@ const Dashboard = () => {
   );
 };
 
+
+
+
 export default Dashboard;
+
+

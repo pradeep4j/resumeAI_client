@@ -12,7 +12,7 @@ export default function PasswordInput({ withLock = false, className = '', ...pro
       <input
         {...props}
         type={show ? 'text' : 'password'}
-        className={`w-full ${pad} py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 input-surface transition-all ${className}`}
+        className={`w-full ${pad} py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4248f5] input-surface transition-all ${className}`}
       />
       <button
         type="button"

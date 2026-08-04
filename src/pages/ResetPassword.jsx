@@ -44,14 +44,14 @@ export default function ResetPassword() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="New password (min 8 characters)"
               />
-              <button type="submit" disabled={loading} className="w-full py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold disabled:opacity-50 transition-colors">
+              <button type="submit" disabled={loading} className="w-full py-3 bg-[#4248f5] hover:bg-[#4248f5] text-white rounded-xl font-semibold disabled:opacity-50 transition-colors">
                 {loading ? 'Updating…' : 'Update password'}
               </button>
             </form>
           ) : (
             <div className="text-center text-gray-600 dark:text-gray-300">
               <p className="mb-4">This reset link is missing or invalid.</p>
-              <Link to="/forgot-password" className="text-teal-600 dark:text-teal-400 font-semibold hover:underline">Request a new link</Link>
+              <Link to="/forgot-password" className="text-[#4248f5] dark:text-[#4248f5] font-semibold hover:underline">Request a new link</Link>
             </div>
           )}
         </div>

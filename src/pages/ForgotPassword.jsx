@@ -30,23 +30,25 @@ export default function ForgotPassword() {
           {sent ? (
             <div className="text-gray-600 dark:text-gray-300">
               <p className="mb-4">If an account exists for <strong>{email}</strong>, we've sent a reset link. Check your inbox.</p>
-              <Link to="/login" className="text-teal-600 dark:text-teal-400 font-semibold hover:underline">Back to login</Link>
+              <Link to="/login" className="text-[#4248f5] dark:text-[#4248f5] font-semibold hover:underline">Back to login</Link>
             </div>
           ) : (
             <form onSubmit={submit} className="space-y-4">
-              <p className="text-sm text-gray-600 dark:text-gray-300">Enter your email and we'll send a reset link.</p>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 input-surface transition-all"
-              />
-              <button type="submit" disabled={loading} className="w-full py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold disabled:opacity-50 transition-colors">
-                {loading ? 'Sending…' : 'Send reset link'}
+              <div>
+                <label className="block text-sm font-medium mb-1">Email address</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4248f5] input-surface transition-all"
+                />
+              </div>
+              <button type="submit" disabled={loading} className="w-full py-3 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl font-semibold disabled:opacity-50 transition-colors">
+                {loading ? 'Sending link…' : 'Send reset link'}
               </button>
-              <Link to="/login" className="block text-center text-sm text-gray-500 hover:text-teal-600 dark:hover:text-teal-400">Back to login</Link>
+              <Link to="/login" className="block text-center text-sm text-gray-500 hover:text-[#4248f5] dark:hover:text-[#4248f5]">Back to login</Link>
             </form>
           )}
         </div>

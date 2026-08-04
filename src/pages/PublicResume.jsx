@@ -81,7 +81,7 @@ const PublicResume = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-teal-600 dark:border-teal-400"></div>
+        <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#4248f5]"></div>
       </div>
     );
   }
@@ -107,7 +107,7 @@ const PublicResume = () => {
         <div className="flex items-center justify-end mb-4">
           <button
             onClick={exportToPDF}
-            className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-medium flex items-center gap-2 transition-colors"
+            className="px-4 py-2 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl font-medium flex items-center gap-2 transition-colors"
           >
             <Download className="w-4 h-4" /> Download PDF
           </button>

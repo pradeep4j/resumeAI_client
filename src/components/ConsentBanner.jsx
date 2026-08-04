@@ -22,7 +22,8 @@ export default function ConsentBanner() {
       </p>
       <div className="flex gap-2 shrink-0">
         <button onClick={decline} className="px-4 py-2 glass-effect rounded-xl text-sm font-semibold">Decline</button>
-        <button onClick={accept} className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-sm font-semibold transition-colors">Accept</button>
+        <button onClick={accept} className="px-4 py-2 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl text-sm font-semibold transition-colors">Accept</button>
+
       </div>
     </div>
   );

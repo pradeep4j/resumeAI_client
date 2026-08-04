@@ -62,7 +62,8 @@ export default function BrandKit() {
             <label className="block text-sm font-medium mb-2">Logo URL (https)</label>
             <input type="url" value={kit.logoUrl} onChange={set('logoUrl')} placeholder="https://…/logo.png" className="w-full px-4 py-2.5 rounded-xl input-surface" />
           </div>
-          <button type="submit" disabled={saving} className="px-5 py-2.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold disabled:opacity-50">
+          <button type="submit" disabled={saving} className="px-5 py-2.5 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl font-semibold disabled:opacity-50 transition-colors">
+
             {saving ? 'Saving…' : 'Save brand kit'}
           </button>
         </form>

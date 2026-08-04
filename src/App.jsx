@@ -45,7 +45,8 @@ const LEGAL_COMPONENTS = { '/terms': Terms, '/privacy': Privacy, '/refund': Refu
 
 const Spinner = () => (
   <div className="min-h-screen flex items-center justify-center">
-    <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-teal-600 dark:border-teal-400"></div>
+    <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#4248f5]"></div>
+
   </div>
 );
 
@@ -99,7 +100,8 @@ function App() {
                 <Route path="/career-memory" element={<PrivateRoute><CareerMemory /></PrivateRoute>} />
                 <Route path="/applications" element={<PrivateRoute><Applications /></PrivateRoute>} />
                 <Route path="/interview-prep" element={<PrivateRoute><InterviewPrep /></PrivateRoute>} />
-                <Route path="/editor/:id?" element={<PrivateRoute><Editor /></PrivateRoute>} />
+                <Route path="/editor/:id?" element={<Editor />} />
+
                 <Route path="/account/api-keys" element={<PrivateRoute><ApiKeys /></PrivateRoute>} />
                 <Route path="/account/brand-kit" element={<PrivateRoute><BrandKit /></PrivateRoute>} />
                 <Route path="/account/settings" element={<PrivateRoute><Settings /></PrivateRoute>} />

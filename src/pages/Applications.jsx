@@ -15,13 +15,14 @@ const STATUSES = [
 const STATUS_CLS = {
   saved: 'bg-gray-500/15 text-gray-600 dark:text-gray-300',
   applied: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
-  interview: 'bg-teal-500/15 text-teal-600 dark:text-teal-400',
+  interview: 'bg-[#4248f5]/15 text-[#4248f5] dark:text-[#4248f5]',
+
   offer: 'bg-green-500/15 text-green-600 dark:text-green-400',
   rejected: 'bg-red-500/15 text-red-600 dark:text-red-400',
 };
 
 const inputClass =
-  'w-full px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 input-surface';
+  'w-full px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#4248f5] input-surface';
 
 const EMPTY = { company: '', role: '', status: 'applied', jobUrl: '', location: '', resumeId: '', notes: '' };
 
@@ -104,7 +105,8 @@ const Applications = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-teal-600 dark:border-teal-400"></div>
+        <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#4248f5]"></div>
+
       </div>
     );
   }
@@ -115,7 +117,7 @@ const Applications = () => {
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
           <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-teal-600 rounded-xl">
+            <div className="p-2 bg-[#4248f5] rounded-xl">
               <Briefcase className="w-6 h-6 text-white" />
             </div>
             <h1 className="text-4xl font-bold gradient-text">Applications</h1>
@@ -139,7 +141,7 @@ const Applications = () => {
         {/* Learning-loop insight */}
         {stats?.bestTemplate && stats.bestTemplate.submitted > 0 && (
           <div className="glass-effect p-4 rounded-2xl mb-6 flex items-center gap-3">
-            <TrendingUp className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0" />
+            <TrendingUp className="w-5 h-5 text-[#4248f5] dark:text-[#4248f5] shrink-0" />
             <p className="text-sm text-gray-700 dark:text-gray-200">
               Best-performing template so far: <span className="font-semibold">{stats.bestTemplate.template}</span>{' '}
               — {stats.bestTemplate.rate}% interview/offer rate across {stats.bestTemplate.submitted} submitted.
@@ -167,7 +169,7 @@ const Applications = () => {
           <button
             onClick={addApp}
             disabled={adding}
-            className="mt-3 px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-medium flex items-center gap-2 disabled:opacity-50 transition-colors"
+            className="mt-3 px-4 py-2 bg-[#4248f5] hover:bg-[#4248f5] text-white rounded-xl font-medium flex items-center gap-2 disabled:opacity-50 transition-colors"
           >
             <Plus className="w-4 h-4" /> {adding ? 'Adding…' : 'Add'}
           </button>
@@ -192,7 +194,7 @@ const Applications = () => {
                     <span className="font-bold">{a.role || 'Role'}</span>
                     <span className="text-gray-500 dark:text-gray-400">@ {a.company || '—'}</span>
                     {a.jobUrl && (
-                      <a href={a.jobUrl} target="_blank" rel="noreferrer" className="text-teal-600 dark:text-teal-400">
+                      <a href={a.jobUrl} target="_blank" rel="noreferrer" className="text-[#4248f5] dark:text-[#4248f5]">
                         <ExternalLink className="w-4 h-4" />
                       </a>
                     )}
@@ -208,7 +210,7 @@ const Applications = () => {
                   <select
                     value={a.status}
                     onChange={(e) => updateStatus(a._id, e.target.value)}
-                    className={`px-3 py-1.5 rounded-lg text-sm font-medium border-0 focus:outline-none focus:ring-2 focus:ring-teal-500 ${STATUS_CLS[a.status] || ''}`}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-medium border-0 focus:outline-none focus:ring-2 focus:ring-[#4248f5] ${STATUS_CLS[a.status] || ''}`}
                   >
                     {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                   </select>

@@ -1,5 +1,5 @@
 // Category -> royalty-free image (Unsplash license: free for commercial use, no attribution).
-// These are best-effort curated URLs; if any fails to load, the UI shows a teal gradient
+// These are best-effort curated URLs; if any fails to load, the UI shows an electric indigo gradient
 // fallback (see CATEGORY_FALLBACK) so cards never look broken. Swap URLs anytime, or point to
 // bundled local images under client/public/ if you prefer no external dependency.
 const MAP = {
@@ -14,4 +14,5 @@ const MAP = {
 };
 
 export const categoryImage = (category) => MAP[category] || '';
-export const CATEGORY_FALLBACK = 'from-teal-500/30 to-cyan-500/20';
+export const CATEGORY_FALLBACK = 'from-[#4248f5]/30 to-indigo-500/20';
+

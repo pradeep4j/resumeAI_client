@@ -22,7 +22,7 @@ const ExampleImage = ({ category, title }) => {
   if (!src || failed) {
     return (
       <div className={`w-full h-full bg-gradient-to-br ${CATEGORY_FALLBACK} flex items-center justify-center`}>
-        <FileText className="w-10 h-10 text-teal-700/40 dark:text-teal-300/40" />
+        <FileText className="w-10 h-10 text-[#4248f5]/40" />
       </div>
     );
   }
@@ -60,9 +60,6 @@ const Templates = () => {
   const categories = ['All', ...cats];
   const filtered = activeCat === 'All' ? examples : examples.filter((e) => e.category === activeCat);
 
-  // Open the editor PRE-FILLED with the example — nothing is written to the DB until the
-  // user reviews/edits (incl. uploading a photo) and clicks Save. (Same one-write behavior
-  // as free templates.)
   const useExample = (ex) => {
     if (!user) {
       toast('Sign up free to use this example', { icon: '✨' });
@@ -73,17 +70,17 @@ const Templates = () => {
   };
 
   return (
-    <div className="min-h-screen pb-24">
+    <div className="min-h-screen pb-24 selection:bg-[#4248f5]/30">
       <Seo title="Resume Templates" description="Browse free and premium resume templates — clean, ATS-friendly designs you can customize and export to PDF." path="/templates" />
       {/* Hero */}
       <div className="relative overflow-hidden pt-32 pb-12 px-6">
         <div className="absolute inset-0 -z-10 overflow-hidden">
-          <div className="absolute w-96 h-96 bg-teal-400/20 rounded-full blur-3xl -top-10 left-1/4 animate-float" />
-          <div className="absolute w-80 h-80 bg-cyan-400/15 rounded-full blur-3xl top-10 right-1/4 animate-float" style={{ animationDelay: '2s' }} />
+          <div className="absolute w-96 h-96 bg-[#4248f5]/20 rounded-full blur-3xl -top-10 left-1/4 animate-pulse" />
+          <div className="absolute w-80 h-80 bg-indigo-400/15 rounded-full blur-3xl top-10 right-1/4 animate-pulse" style={{ animationDelay: '2s' }} />
         </div>
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl mx-auto text-center">
-          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-effect text-teal-600 dark:text-teal-400 text-sm font-medium mb-5">
-            <Sparkles className="w-4 h-4" /> Free templates · {examples.length || ''} examples
+          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-effect text-[#4248f5] dark:text-[#4248f5] text-sm font-medium mb-5 border border-[#4248f5]/30">
+            <Sparkles className="w-4 h-4 text-[#4248f5]" /> Free templates · {examples.length || ''} examples
           </span>
           <h1 className="text-5xl md:text-6xl font-bold mb-4 leading-tight">
             Pick a <span className="gradient-text">template</span>
@@ -99,9 +96,9 @@ const Templates = () => {
         <section className="mb-8">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-8">
             <h2 className="text-3xl font-bold flex items-center gap-3">
-              <LayoutTemplate className="w-7 h-7 text-teal-600 dark:text-teal-400" /> Free templates
+              <LayoutTemplate className="w-7 h-7 text-[#4248f5] dark:text-[#4248f5]" /> Free templates
             </h2>
-            <Link to="/pricing" className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-600 dark:text-teal-400 hover:text-teal-500">
+            <Link to="/pricing" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#4248f5] dark:text-[#4248f5] hover:text-[#353bd6]">
               <Crown className="w-4 h-4" /> See premium designs <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -115,7 +112,7 @@ const Templates = () => {
         {/* ---- Examples ---- */}
         <section className="mt-24">
           <h2 className="text-3xl font-bold mb-2 flex items-center gap-3">
-            <FileText className="w-7 h-7 text-teal-600 dark:text-teal-400" /> Resume examples
+            <FileText className="w-7 h-7 text-[#4248f5] dark:text-[#4248f5]" /> Resume examples
           </h2>
           <p className="text-gray-600 dark:text-gray-300 mb-6">Real samples by role — preview, then build yours in a click.</p>
 
@@ -126,7 +123,7 @@ const Templates = () => {
                   key={c}
                   onClick={() => setActiveCat(c)}
                   className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
-                    activeCat === c ? 'bg-teal-600 text-white shadow-lg shadow-teal-500/20'
+                    activeCat === c ? 'bg-[#4248f5] text-white shadow-lg shadow-[#4248f5]/20'
                       : 'text-gray-600 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10'
                   }`}
                 >
@@ -151,7 +148,7 @@ const Templates = () => {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: Math.min(index * 0.05, 0.3) }}
                   whileHover={{ y: -6 }}
-                  className="group rounded-3xl overflow-hidden glass-effect hover:shadow-2xl hover:shadow-teal-500/10 transition-shadow"
+                  className="group rounded-3xl overflow-hidden glass-effect hover:shadow-2xl hover:shadow-[#4248f5]/10 transition-shadow"
                 >
                   <button onClick={() => setPreview(ex)} className="block w-full text-left relative h-44">
                     <ExampleImage category={ex.category} title={ex.title} />
@@ -164,8 +161,8 @@ const Templates = () => {
                     </span>
                   </button>
                   <div className="p-4 flex items-center justify-between gap-2">
-                    <span className="text-xs px-2.5 py-1 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300">{ex.category}</span>
-                    <button onClick={() => useExample(ex)} className="text-sm font-semibold text-teal-600 dark:text-teal-400 hover:text-teal-500 flex items-center gap-1">
+                    <span className="text-xs px-2.5 py-1 rounded-full bg-[#4248f5]/10 text-[#4248f5] dark:text-[#4248f5]">{ex.category}</span>
+                    <button onClick={() => useExample(ex)} className="text-sm font-semibold text-[#4248f5] dark:text-[#4248f5] hover:text-[#353bd6] flex items-center gap-1">
                       Use <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -174,6 +171,8 @@ const Templates = () => {
           </div>
         </section>
       </div>
+
+
 
       {/* Preview modal */}
       {preview && (
@@ -186,15 +185,14 @@ const Templates = () => {
               </div>
               <div className="flex items-center gap-2">
                 {preview.data && preview.id && (
-                  <button onClick={() => useExample(preview)} className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-sm font-medium flex items-center gap-2 transition-colors">
+                  <button onClick={() => useExample(preview)} className="px-4 py-2 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl text-sm font-medium flex items-center gap-2 transition-colors">
                     Use this sample <ArrowRight className="w-4 h-4" />
                   </button>
                 )}
-                {!preview.id && (
-                  <Link to={user ? `/editor?template=${preview.templateId}` : `/register?next=${encodeURIComponent(`/editor?template=${preview.templateId}`)}`} className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-sm font-medium flex items-center gap-2 transition-colors">
+                  <Link to={`/editor?template=${preview.templateId}`} className="px-4 py-2 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl text-sm font-medium flex items-center gap-2 transition-colors">
                     Use template <ArrowRight className="w-4 h-4" />
                   </Link>
-                )}
+
                 <button onClick={() => setPreview(null)} className="p-2 bg-white/10 hover:bg-white/20 text-white rounded-xl transition-colors" title="Close (Esc)">
                   <X className="w-5 h-5" />
                 </button>
@@ -231,13 +229,19 @@ const TemplateCard = ({ template, index, user, onPreview }) => (
     <div className="p-5">
       <h3 className="text-xl font-bold mb-1">{template.name}</h3>
       <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">{template.description}</p>
-      <Link to={user ? `/editor?template=${template.id}` : `/register?next=${encodeURIComponent(`/editor?template=${template.id}`)}`}>
-        <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} className="w-full py-2.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold transition-colors">
-          {user ? 'Use Template' : 'Sign up to use'}
+      <Link to={`/editor?template=${template.id}`}>
+        <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} className="w-full py-2.5 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl font-semibold transition-colors">
+          Use Template
         </motion.button>
       </Link>
+
     </div>
   </motion.div>
 );
 
+
+
+
+
 export default Templates;
+

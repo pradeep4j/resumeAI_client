@@ -40,42 +40,45 @@ export default function PlanStatusCard() {
 
   const plan = sub?.plan || 'free';
   const status = (sub?.status || 'NONE').toUpperCase();
-  const isPaid = plan === 'pro';
+  const isPro = plan === 'pro';
   const periodEnd = sub?.currentPeriodEnd || sub?.cancelAt || null;
   const cancelled = status === 'CANCELLED' || status === 'EXPIRED';
 
   let detail;
-  if (!isPaid) detail = "You're on the Free plan — 10 AI actions/month.";
+  if (!isPro) detail = "You're on the Free plan — 10 AI actions/month.";
   else if (cancelled && periodEnd) detail = `Cancelled — access until ${fmtDate(periodEnd)}, then reverts to Free.`;
   else if (cancelled) detail = 'Cancelled.';
   else if (periodEnd) detail = `Active — renews on ${fmtDate(periodEnd)}.`;
   else detail = 'Active.';
 
+
   return (
-    <div className="glass-effect rounded-3xl p-5 mb-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div className="flex items-center gap-3 min-w-0">
-        <div className="h-11 w-11 grid place-items-center rounded-2xl bg-teal-600/10 text-teal-600 dark:text-teal-400 shrink-0">
-          {isPaid ? <Crown className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
-        </div>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold">Your plan</h2>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-600/10 text-teal-600 dark:text-teal-400">
-              {isPaid ? 'Pro AI' : 'Free'}
-            </span>
+    <div className="glass-effect rounded-3xl p-5 mb-10">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="h-11 w-11 grid place-items-center rounded-2xl bg-[#4248f5]/10 text-[#4248f5] dark:text-[#4248f5] shrink-0">
+            {isPro ? <Crown className="w-6 h-6 text-[#4248f5]" /> : <Sparkles className="w-6 h-6 text-[#4248f5]" />}
           </div>
-          <p className="text-sm text-gray-600 dark:text-gray-300 mt-0.5">{detail}</p>
-        </div>
-      </div>
-      <div className="shrink-0">
-        {isPaid && periodEnd ? (
-          <div className="flex items-center gap-2 text-sm">
-            <Clock className="w-4 h-4 text-gray-500" />
-            <span><span className="font-semibold">{daysUntil(periodEnd)}</span> days {cancelled ? 'left' : 'until renewal'}</span>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-base text-gray-900 dark:text-gray-100">
+                {isPro ? 'Pro AI Plan Active' : 'Free Plan'}
+              </span>
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#4248f5]/10 text-[#4248f5] dark:text-[#4248f5]">
+                {isPro ? 'Unlimited AI' : 'Standard'}
+              </span>
+            </div>
+            <p className="text-xs text-subtle mt-0.5">
+              {isPro
+                ? 'Enjoy unlimited Improve-with-AI, STAR interview prep & JD tailoring.'
+                : 'Upgrade to Pro AI for unlimited AI rewrites, STAR interview prep & JD match reports.'}
+            </p>
           </div>
-        ) : (
-          <Link to="/pricing" className="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-colors">
-            <Sparkles className="w-4 h-4" /> {isPaid ? 'Manage' : 'Go Pro AI'}
+        </div>
+
+        {!isPro && (
+          <Link to="/pricing" className="px-4 py-2 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-colors">
+            <Crown className="w-4 h-4" /> Upgrade to Pro AI
           </Link>
         )}
       </div>

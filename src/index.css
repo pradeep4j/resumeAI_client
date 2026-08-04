@@ -17,7 +17,7 @@
 
   /* Themed selection */
   ::selection {
-    @apply bg-teal-500/30;
+    @apply bg-[#4248f5]/30;
   }
 
   /* Custom scrollbar (app chrome; resume preview unaffected) */
@@ -44,17 +44,17 @@
     @apply bg-white/5 backdrop-blur-xl backdrop-saturate-150 border-white/10 shadow-2xl shadow-black/40;
   }
 
-  /* gradient-text: name kept for compatibility, now renders SOLID TEAL (no gradient). */
+  /* gradient-text: name kept for compatibility, now renders SOLID #4248f5 (electric indigo). */
   .gradient-text {
-    @apply text-teal-600;
+    @apply text-[#4248f5];
   }
 
   .dark .gradient-text {
-    @apply text-teal-400;
+    @apply text-[#4248f5];
   }
 
   .glow-border {
-    @apply border-2 border-teal-500/50 shadow-[0_0_15px_rgba(20,184,166,0.45)];
+    @apply border-2 border-[#4248f5]/50 shadow-[0_0_15px_rgba(66,72,245,0.45)];
   }
 
   /* Themed text helpers so pages stop hardcoding light-only grays */
@@ -71,4 +71,47 @@
     @apply bg-white/50 border border-gray-300/60 text-gray-900 placeholder-gray-400
            dark:bg-white/5 dark:border-white/10 dark:text-gray-100 dark:placeholder-gray-500;
   }
+
+  /* Vision Pro & Spline 3D Spatial Effects */
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+
+  .transform-style-3d {
+    transform-style: preserve-3d;
+  }
+
+  .spatial-glass {
+    @apply bg-white/70 dark:bg-slate-900/60 backdrop-blur-2xl border border-white/50 dark:border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.1)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)];
+  }
+
+  .spatial-badge {
+    @apply bg-[#4248f5]/10 dark:bg-[#4248f5]/15 border border-[#4248f5]/30 text-[#4248f5] dark:text-[#4248f5] backdrop-blur-md;
+  }
+
+
+
+
+
+  @keyframes floatSlow {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-12px) rotate(1deg); }
+  }
+
+  @keyframes floatReverse {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(12px) rotate(-1deg); }
+  }
+
+  .animate-float-slow {
+    animation: floatSlow 6s ease-in-out infinite;
+  }
+
+  .animate-float-reverse {
+    animation: floatReverse 7s ease-in-out infinite;
+  }
 }
+
+
+
+

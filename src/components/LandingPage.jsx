@@ -34,7 +34,7 @@ export default function LandingPage({ slug, title, description, h1, subtitle, fe
   };
 
   return (
-    <div className="min-h-screen pb-24">
+    <div className="min-h-screen pb-24 selection:bg-[#4248f5]/30">
       <Seo title={title} description={description} path={path} />
       <JsonLd data={breadcrumbJsonLd} />
       {faqJsonLd && <JsonLd data={faqJsonLd} />}
@@ -42,17 +42,17 @@ export default function LandingPage({ slug, title, description, h1, subtitle, fe
       {/* Hero */}
       <div className="relative overflow-hidden pt-32 pb-12 px-6">
         <div className="absolute inset-0 -z-10 overflow-hidden">
-          <div className="absolute w-96 h-96 bg-teal-400/20 rounded-full blur-3xl -top-10 left-1/4 animate-float" />
+          <div className="absolute w-96 h-96 bg-[#4248f5]/20 rounded-full blur-3xl -top-10 left-1/4 animate-pulse" />
         </div>
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl mx-auto text-center">
-          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-effect text-teal-600 dark:text-teal-400 text-sm font-medium mb-5">
-            <Sparkles className="w-4 h-4" /> {SITE_NAME}
+          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-effect text-[#4248f5] dark:text-[#4248f5] text-sm font-medium mb-5 border border-[#4248f5]/30">
+            <Sparkles className="w-4 h-4 text-[#4248f5]" /> {SITE_NAME}
           </span>
           <h1 className="text-4xl md:text-5xl font-bold mb-4 leading-tight">{h1}</h1>
           <p className="text-xl text-gray-600 dark:text-gray-300 mb-8">{subtitle}</p>
           <div className="flex flex-wrap gap-3 justify-center">
             <Link to="/register">
-              <button className="px-6 py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold shadow-lg transition-all inline-flex items-center gap-1">
+              <button className="px-6 py-3 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl font-semibold shadow-lg transition-all inline-flex items-center gap-1">
                 Get started free <ArrowRight className="w-4 h-4" />
               </button>
             </Link>
@@ -68,7 +68,7 @@ export default function LandingPage({ slug, title, description, h1, subtitle, fe
         <div className="grid md:grid-cols-3 gap-6 mb-16">
           {features.map((f, i) => (
             <div key={i} className="glass-effect rounded-2xl p-6">
-              <Check className="w-6 h-6 text-teal-500 mb-3" />
+              <Check className="w-6 h-6 text-[#4248f5] mb-3" />
               <h3 className="text-lg font-bold mb-1">{f.title}</h3>
               <p className="text-sm text-gray-600 dark:text-gray-300">{f.body}</p>
             </div>
@@ -84,7 +84,7 @@ export default function LandingPage({ slug, title, description, h1, subtitle, fe
                 <div key={i} className="glass-effect rounded-2xl overflow-hidden">
                   <button onClick={() => setOpen(open === i ? null : i)} className="w-full text-left px-5 py-4 font-semibold flex items-center justify-between">
                     {item.q}
-                    <span className="text-teal-600 dark:text-teal-400">{open === i ? '−' : '+'}</span>
+                    <span className="text-[#4248f5] dark:text-[#4248f5]">{open === i ? '−' : '+'}</span>
                   </button>
                   {open === i && <p className="px-5 pb-4 text-gray-600 dark:text-gray-300 text-sm">{item.a}</p>}
                 </div>
@@ -94,14 +94,19 @@ export default function LandingPage({ slug, title, description, h1, subtitle, fe
         )}
 
         {/* Bottom CTA */}
-        <div className="glass-effect rounded-3xl p-10 mt-16 text-center">
+        <div className="glass-effect rounded-3xl p-10 mt-16 text-center border border-[#4248f5]/30">
           <h2 className="text-2xl font-bold mb-2">Ready to build your resume?</h2>
           <p className="text-gray-600 dark:text-gray-300 mb-5">Free forever to start — no credit card required.</p>
           <Link to="/register">
-            <button className="px-8 py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold">Create my resume</button>
+            <button className="px-8 py-3 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl font-semibold">Create my resume</button>
           </Link>
         </div>
       </div>
     </div>
   );
+
+
+
 }
+
+

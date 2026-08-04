@@ -64,21 +64,21 @@ export default function ApiKeys() {
         </p>
 
         {newKey && (
-          <div className="glass-effect rounded-2xl p-5 mb-6 border border-teal-500/40">
-            <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">Copy your new key now — it won't be shown again.</p>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 break-all text-sm bg-black/5 dark:bg-white/10 rounded-lg px-3 py-2">{newKey}</code>
-              <button onClick={copy} className="p-2 rounded-lg bg-teal-600 hover:bg-teal-500 text-white">
+          <div className="glass-effect rounded-2xl p-5 mb-6 border border-[#4248f5]/40">
+            <p className="text-xs font-semibold text-[#4248f5] dark:text-[#4248f5] mb-1">Save this key now — it won't be shown again</p>
+            <div className="flex items-center gap-2 font-mono text-sm bg-black/5 dark:bg-white/5 p-3 rounded-xl">
+              <span className="flex-1 truncate">{newKey}</span>
+              <button onClick={copy} className="p-2 rounded-lg bg-[#4248f5] hover:bg-[#353bd6] text-white">
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               </button>
             </div>
-            <button onClick={() => setNewKey(null)} className="mt-3 text-sm text-gray-500 hover:text-teal-600">Done</button>
+            <button onClick={() => setNewKey(null)} className="mt-3 text-sm text-gray-500 hover:text-[#4248f5]">Done</button>
           </div>
         )}
 
-        <form onSubmit={create} className="flex gap-2 mb-8">
-          <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Key label (e.g. My script)" className="flex-1 px-4 py-2.5 rounded-xl glass-effect text-sm" />
-          <button type="submit" disabled={creating} className="px-4 py-2.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold disabled:opacity-50 inline-flex items-center gap-1">
+        <form onSubmit={create} className="flex gap-3 mb-8">
+          <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Key description (e.g. My Script)" className="flex-1 px-4 py-2.5 rounded-xl glass-effect text-sm" />
+          <button type="submit" disabled={creating} className="px-4 py-2.5 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl font-semibold disabled:opacity-50 inline-flex items-center gap-1">
             <Plus className="w-4 h-4" /> Create key
           </button>
         </form>

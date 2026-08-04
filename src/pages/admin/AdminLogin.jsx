@@ -35,19 +35,19 @@ export default function AdminLogin() {
         animate={{ opacity: 1, y: 0 }}
         className="w-full max-w-md"
       >
-        <div className="glass-effect p-8 rounded-3xl border border-teal-500/20 shadow-2xl">
+        <div className="glass-effect p-8 rounded-3xl border border-[#4248f5]/20 shadow-2xl">
           <div className="text-center mb-8">
-            <div className="inline-flex p-4 bg-teal-600/10 border border-teal-500/30 rounded-2xl mb-4 text-teal-600 dark:text-teal-400">
-              <ShieldCheck className="w-10 h-10" />
+            <div className="inline-flex p-4 bg-[#4248f5]/10 border border-[#4248f5]/30 rounded-2xl mb-4 text-[#4248f5]">
+              <ShieldCheck className="w-8 h-8" />
             </div>
             <h2 className="text-3xl font-bold gradient-text">Admin Portal</h2>
-            <p className="text-gray-600 dark:text-gray-300 mt-2">Sign in to access system administration</p>
+            <p className="text-gray-600 dark:text-gray-300 mt-2">Sign in to access admin console</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
-                Admin Email
+                Email Address
               </label>
               <div className="relative">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -55,8 +55,8 @@ export default function AdminLogin() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-12 pr-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 input-surface transition-all"
-                  placeholder="resume@resumeai.com"
+                  className="w-full pl-12 pr-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4248f5] input-surface transition-all"
+                  placeholder="admin@example.com"
                   required
                 />
               </div>
@@ -64,7 +64,7 @@ export default function AdminLogin() {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
-                Admin Password
+                Password
               </label>
               <PasswordInput
                 withLock
@@ -80,9 +80,9 @@ export default function AdminLogin() {
               whileTap={{ scale: 0.98 }}
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl hover:shadow-teal-500/30 transition-all disabled:opacity-50"
+              className="w-full py-3.5 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl font-semibold shadow-lg hover:shadow-xl hover:shadow-[#4248f5]/30 transition-all disabled:opacity-50"
             >
-              {loading ? 'Authenticating...' : 'Sign In to Admin Portal'}
+              {loading ? 'Authenticating...' : 'Sign In as Admin'}
             </motion.button>
           </form>
         </div>

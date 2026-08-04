@@ -60,7 +60,8 @@ export default function RazorpaySubscribeButton({ onSuccess }) {
       type="button"
       onClick={handleClick}
       disabled={busy}
-      className="w-full py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-semibold disabled:opacity-50 transition-colors"
+      className="w-full py-3 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl font-semibold disabled:opacity-50 transition-colors"
+
     >
       {busy ? 'Opening Razorpay…' : '🇮🇳 Subscribe with Razorpay · ₹749/mo'}
     </button>
