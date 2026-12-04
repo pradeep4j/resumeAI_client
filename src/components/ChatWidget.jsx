@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { MessageCircle, X, Send, Sparkles, Bot, Loader2 } from 'lucide-react';
+import { X, Send, Sparkles, Bot } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { track } from '../utils/analytics';
 
-// Floating "ResumeAI Assistant" chat widget.
 const GREETING = {
   role: 'assistant',
-  content: "Hi! I'm the ResumeAI assistant. Ask me about building your resume, picking a template, AI suggestions, or your plan.",
+  content: "Hi! I'm the ResumeAI assistant. Ask me about building your resume, ATS scoring, templates, or Pro AI.",
 };
+
+const QUICK_PROMPTS = [
+  'Which template passes ATS best?',
+  'How does Career Memory work?',
+  'What is included in Pro AI?',
+];
 
 export default function ChatWidget() {
   const { user } = useAuth();
@@ -20,7 +25,6 @@ export default function ChatWidget() {
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef(null);
 
-  // Discover whether chat is live for this user
   useEffect(() => {
     if (!user) {
       setEnabled(false);
@@ -31,19 +35,17 @@ export default function ChatWidget() {
       .get('/api/ai/status')
       .then(({ data }) => {
         if (!cancelled && data) {
-          // If server explicitly returns false for chat, set to false; otherwise keep enabled
-          if (data.chat === false) setEnabled(false);
-          else setEnabled(true);
+          setEnabled(data.chat !== false);
         }
       })
       .catch(() => {
-        // Fallback to enabled for logged in user if network status check fails
         if (!cancelled) setEnabled(true);
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
-  // Keep the latest message in view.
   useEffect(() => {
     if (open && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -60,9 +62,8 @@ export default function ChatWidget() {
     });
   };
 
-  const send = async (e) => {
-    if (e) e.preventDefault();
-    const text = input.trim();
+  const sendMessage = async (textToSend) => {
+    const text = (textToSend ?? input).trim();
     if (!text || loading) return;
 
     const prior = messages
@@ -70,7 +71,7 @@ export default function ChatWidget() {
       .map(({ role, content }) => ({ role, content }));
 
     setMessages((prev) => [...prev, { role: 'user', content: text }]);
-    setInput('');
+    if (!textToSend) setInput('');
     setLoading(true);
     track('ai_chat_message', {});
 
@@ -93,17 +94,29 @@ export default function ChatWidget() {
     }
   };
 
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    sendMessage();
+  };
+
   return (
     <>
-      <button
-        type="button"
-        onClick={toggle}
-        className="fixed bottom-5 right-5 z-[9999] w-14 h-14 rounded-full bg-[#4248f5] hover:bg-[#353bd6] text-white shadow-2xl shadow-black/30 grid place-items-center transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer"
-        aria-label={open ? 'Close ResumeAI assistant' : 'Open ResumeAI assistant'}
-        title="ResumeAI assistant"
-      >
-        {open ? <X className="w-6 h-6" /> : <Sparkles className="w-6 h-6" />}
-      </button>
+      <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-[65]">
+        {!open && (
+          <span className="absolute inset-0 rounded-full bg-[#fc6203]/40 animate-pulse-ring pointer-events-none" />
+        )}
+        <motion.button
+          type="button"
+          whileHover={{ scale: 1.07 }}
+          whileTap={{ scale: 0.94 }}
+          onClick={toggle}
+          className="relative w-13 h-13 sm:w-14 sm:h-14 p-3.5 rounded-full bg-gradient-to-br from-[#fc6203] to-orange-500 text-white shadow-2xl shadow-[#fc6203]/40 grid place-items-center cursor-pointer border border-white/20"
+          aria-label={open ? 'Close ResumeAI assistant' : 'Open ResumeAI assistant'}
+          title="ResumeAI assistant"
+        >
+          {open ? <X className="w-6 h-6" /> : <Sparkles className="w-6 h-6" />}
+        </motion.button>
+      </div>
 
       <AnimatePresence>
         {open && (
@@ -111,23 +124,29 @@ export default function ChatWidget() {
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            transition={{ duration: 0.2 }}
-            className="fixed bottom-24 right-5 z-[9999] w-[90vw] sm:w-[380px] h-[520px] rounded-3xl spatial-glass border border-white/40 dark:border-white/10 shadow-2xl flex flex-col overflow-hidden bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl"
+            transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+            className="fixed bottom-20 sm:bottom-24 left-3 right-3 sm:left-auto sm:right-5 z-[65] sm:w-[390px] h-[min(74vh,520px)] rounded-3xl spatial-glass shadow-2xl flex flex-col overflow-hidden"
           >
-            <div className="p-4 border-b border-black/5 dark:border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-8 h-8 grid place-items-center rounded-xl bg-[#4248f5]/10 text-[#4248f5] dark:text-[#4248f5]">
+            <div className="p-4 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between bg-gradient-to-r from-[#fc6203]/10 via-orange-500/5 to-transparent">
+              <div className="flex items-center gap-2.5">
+                <span className="w-9 h-9 grid place-items-center rounded-xl bg-gradient-to-br from-[#fc6203] to-orange-500 text-white shadow-md shadow-[#fc6203]/25">
                   <Bot className="w-5 h-5" />
                 </span>
                 <div>
-                  <h3 className="font-bold text-sm text-gray-900 dark:text-gray-100">ResumeAI Assistant</h3>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400">Ask about templates, ATS, or pricing</p>
+                  <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
+                    ResumeAI Assistant
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Templates, ATS tips &amp; career guidance
+                  </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+                className="p-1.5 rounded-xl hover:bg-slate-200/60 dark:hover:bg-white/10 text-slate-500 dark:text-slate-400 transition-colors cursor-pointer"
+                aria-label="Close chat"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -137,41 +156,62 @@ export default function ChatWidget() {
               {messages.map((m, i) => (
                 <div key={i} className={`flex gap-2 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                   {m.role === 'assistant' && (
-                    <span className="w-7 h-7 shrink-0 grid place-items-center rounded-lg bg-[#4248f5]/10 text-[#4248f5] dark:text-[#4248f5] mt-0.5">
-                      <Sparkles className="w-4 h-4" />
+                    <span className="w-7 h-7 shrink-0 grid place-items-center rounded-lg bg-[#fc6203]/12 text-[#fc6203] dark:text-[#ff8538] mt-0.5">
+                      <Sparkles className="w-3.5 h-3.5" />
                     </span>
                   )}
                   <div
-                    className={`max-w-[80%] p-3 rounded-2xl text-xs leading-relaxed ${
+                    className={`max-w-[82%] px-3.5 py-2.5 rounded-2xl text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap ${
                       m.role === 'user'
-                        ? 'bg-[#4248f5] text-white shadow-md'
-                        : 'bg-black/5 dark:bg-white/5 text-gray-800 dark:text-gray-200 border border-black/5 dark:border-white/5'
+                        ? 'bg-gradient-to-r from-[#fc6203] to-orange-500 text-white shadow-md shadow-[#fc6203]/20 rounded-br-sm'
+                        : 'bg-slate-100/90 dark:bg-white/[0.06] text-slate-800 dark:text-slate-200 border border-slate-200/70 dark:border-white/[0.08] rounded-bl-sm'
                     }`}
                   >
                     {m.content}
                   </div>
                 </div>
               ))}
+
+              {messages.length === 1 && !loading && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {QUICK_PROMPTS.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => sendMessage(q)}
+                      className="text-[11px] font-medium px-2.5 py-1.5 rounded-xl bg-[#fc6203]/8 hover:bg-[#fc6203]/15 text-[#d94e00] dark:text-[#ffa46b] border border-[#fc6203]/20 transition-colors text-left"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {loading && (
-                <div className="flex items-center gap-2 text-xs text-gray-400">
-                  <Loader2 className="w-4 h-4 animate-spin text-[#4248f5]" />
-                  Thinking...
+                <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 pl-9">
+                  <span className="inline-flex gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#fc6203] animate-bounce" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#fc6203] animate-bounce" style={{ animationDelay: '0.15s' }} />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#fc6203] animate-bounce" style={{ animationDelay: '0.3s' }} />
+                  </span>
+                  <span>Thinking…</span>
                 </div>
               )}
             </div>
 
-            <form onSubmit={send} className="p-3 border-t border-black/5 dark:border-white/10 flex items-center gap-2">
+            <form onSubmit={handleSubmit} className="p-3 border-t border-slate-200/80 dark:border-[#73462a]/40 flex items-center gap-2 bg-white/50 dark:bg-gradient-to-r dark:from-[#73462a]/30 dark:to-[#1e110a]/80">
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Type your question..."
-                className="flex-1 px-3 py-2 text-xs rounded-xl input-surface focus:outline-none focus:ring-2 focus:ring-[#4248f5]"
+                placeholder="Ask anything about your resume…"
+                className="flex-1 px-3.5 py-2.5 text-xs sm:text-sm rounded-xl input-surface"
               />
               <button
                 type="submit"
                 disabled={loading || !input.trim()}
-                className="w-9 h-9 shrink-0 grid place-items-center rounded-xl bg-[#4248f5] hover:bg-[#353bd6] text-white disabled:opacity-50 transition-colors cursor-pointer"
+                className="w-10 h-10 shrink-0 btn-primary rounded-xl"
+                aria-label="Send message"
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -182,5 +222,3 @@ export default function ChatWidget() {
     </>
   );
 }
-
-

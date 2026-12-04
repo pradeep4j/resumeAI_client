@@ -7,7 +7,6 @@ import { useAuth } from '../context/AuthContext';
 
 const RZP_SRC = 'https://checkout.razorpay.com/v1/checkout.js';
 
-// India recurring subscription (Razorpay). Mirrors Ushort's RazorpaySubscribeButton (single 'pro' tier).
 export default function RazorpaySubscribeButton({ onSuccess }) {
   const [busy, setBusy] = useState(false);
   const { user, updateUser } = useAuth();
@@ -26,7 +25,7 @@ export default function RazorpaySubscribeButton({ onSuccess }) {
         name: 'ResumeAI',
         description: 'Pro AI — unlimited AI (monthly)',
         prefill: { name: user?.name || '', email: user?.email || '' },
-        theme: { color: '#0d9488' },
+        theme: { color: '#fc6203' },
         handler: async (resp) => {
           try {
             const { data: verified } = await api.post('/api/billing/razorpay/verify', {
@@ -46,7 +45,10 @@ export default function RazorpaySubscribeButton({ onSuccess }) {
         },
         modal: { ondismiss: () => setBusy(false) },
       });
-      rzp.on('payment.failed', () => { toast.error('Payment failed'); setBusy(false); });
+      rzp.on('payment.failed', () => {
+        toast.error('Payment failed');
+        setBusy(false);
+      });
       rzp.open();
     } catch (e) {
       toast.error(e?.response?.data?.error || 'Could not start Razorpay checkout');
@@ -60,8 +62,7 @@ export default function RazorpaySubscribeButton({ onSuccess }) {
       type="button"
       onClick={handleClick}
       disabled={busy}
-      className="w-full py-3 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl font-semibold disabled:opacity-50 transition-colors"
-
+      className="w-full py-3 px-4 btn-primary text-sm"
     >
       {busy ? 'Opening Razorpay…' : '🇮🇳 Subscribe with Razorpay · ₹749/mo'}
     </button>

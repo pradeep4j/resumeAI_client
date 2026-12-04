@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Crown, Sparkles, Clock } from 'lucide-react';
+import { Crown, Sparkles, Clock, ArrowRight } from 'lucide-react';
 import api from '../utils/api';
 
-// Read-only: current plan + days remaining in the period (GET /api/billing/me).
-// Fails silently so it never affects the rest of the Dashboard. Mirrors Ushort's PlanStatusCard.
 function fmtDate(d) {
   try {
     return new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -33,7 +31,9 @@ export default function PlanStatusCard() {
         if (alive) setLoaded(true);
       }
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, []);
 
   if (!loaded) return null;
@@ -43,42 +43,52 @@ export default function PlanStatusCard() {
   const isPro = plan === 'pro';
   const periodEnd = sub?.currentPeriodEnd || sub?.cancelAt || null;
   const cancelled = status === 'CANCELLED' || status === 'EXPIRED';
+  const daysLeft = periodEnd ? daysUntil(periodEnd) : null;
 
   let detail;
-  if (!isPro) detail = "You're on the Free plan — 10 AI actions/month.";
-  else if (cancelled && periodEnd) detail = `Cancelled — access until ${fmtDate(periodEnd)}, then reverts to Free.`;
+  if (!isPro) detail = "You're on the Free plan — 10 AI actions/month included.";
+  else if (cancelled && periodEnd) detail = `Cancelled — Pro access until ${fmtDate(periodEnd)}.`;
   else if (cancelled) detail = 'Cancelled.';
   else if (periodEnd) detail = `Active — renews on ${fmtDate(periodEnd)}.`;
-  else detail = 'Active.';
-
+  else detail = 'Unlimited Improve-with-AI, STAR interview prep & JD tailoring active.';
 
   return (
-    <div className="glass-effect rounded-3xl p-5 mb-10">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="h-11 w-11 grid place-items-center rounded-2xl bg-[#4248f5]/10 text-[#4248f5] dark:text-[#4248f5] shrink-0">
-            {isPro ? <Crown className="w-6 h-6 text-[#4248f5]" /> : <Sparkles className="w-6 h-6 text-[#4248f5]" />}
+    <div className="spatial-glass rounded-3xl p-4 sm:p-5 mb-8 relative overflow-hidden animate-fade-in">
+      <div className="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-[#fc6203]/10 blur-2xl pointer-events-none" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+        <div className="flex items-start sm:items-center gap-3.5">
+          <div
+            className={`h-12 w-12 grid place-items-center rounded-2xl shrink-0 ${
+              isPro
+                ? 'bg-gradient-to-br from-[#fc6203] to-orange-500 text-white shadow-lg shadow-[#fc6203]/25'
+                : 'bg-[#fc6203]/12 text-[#fc6203] dark:text-[#ff8538] border border-[#fc6203]/25'
+            }`}
+          >
+            {isPro ? <Crown className="w-6 h-6" /> : <Sparkles className="w-6 h-6" />}
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-base text-gray-900 dark:text-gray-100">
-                {isPro ? 'Pro AI Plan Active' : 'Free Plan'}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-bold text-base text-slate-900 dark:text-white font-display">
+                {isPro ? 'Pro AI Plan' : 'Free Plan'}
               </span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#4248f5]/10 text-[#4248f5] dark:text-[#4248f5]">
+              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full spatial-badge">
                 {isPro ? 'Unlimited AI' : 'Standard'}
               </span>
+              {isPro && daysLeft !== null && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 tabular-nums">
+                  <Clock className="w-3 h-3" /> {daysLeft}d left
+                </span>
+              )}
             </div>
-            <p className="text-xs text-subtle mt-0.5">
-              {isPro
-                ? 'Enjoy unlimited Improve-with-AI, STAR interview prep & JD tailoring.'
-                : 'Upgrade to Pro AI for unlimited AI rewrites, STAR interview prep & JD match reports.'}
-            </p>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">{detail}</p>
           </div>
         </div>
 
         {!isPro && (
-          <Link to="/pricing" className="px-4 py-2 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-colors">
-            <Crown className="w-4 h-4" /> Upgrade to Pro AI
+          <Link to="/pricing" className="btn-primary px-4 py-2.5 text-sm w-full sm:w-auto shrink-0">
+            <Crown className="w-4 h-4" />
+            <span>Upgrade to Pro AI</span>
+            <ArrowRight className="w-4 h-4" />
           </Link>
         )}
       </div>

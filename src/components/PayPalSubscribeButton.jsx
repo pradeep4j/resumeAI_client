@@ -5,8 +5,6 @@ import { loadScript } from '../utils/loadScript';
 import { track } from '../utils/analytics';
 import { useAuth } from '../context/AuthContext';
 
-// International recurring subscription (PayPal). Subscription mode — needs a Business account + a
-// billing Plan id in VITE_PAYPAL_PLAN_ID_PRO. Mirrors Ushort's PayPalSubscribeButton.
 const sdkSrc = (cid) =>
   `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(cid)}&vault=true&intent=subscription&components=buttons`;
 
@@ -47,12 +45,18 @@ export default function PayPalSubscribeButton({ onSuccess }) {
           .render(ref.current);
       })
       .catch(() => setErr('Could not load PayPal'));
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [clientId, planId]);
 
   if (!clientId || !planId) {
-    return <p className="text-xs text-gray-500 dark:text-gray-400 text-center py-2">International subscription coming soon.</p>;
+    return (
+      <p className="text-xs text-slate-500 dark:text-slate-400 text-center py-2.5 px-3 rounded-xl bg-slate-100/80 dark:bg-white/[0.04]">
+        International subscription coming soon.
+      </p>
+    );
   }
-  if (err) return <p className="text-xs text-gray-500 text-center py-2">Couldn't load PayPal. Try again shortly.</p>;
+  if (err) return <p className="text-xs text-slate-500 dark:text-slate-400 text-center py-2">Couldn't load PayPal. Try again shortly.</p>;
   return <div ref={ref} className="min-h-[48px]" />;
 }

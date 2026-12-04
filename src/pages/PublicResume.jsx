@@ -1,33 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams } from 'react-router-dom';
-import { Download, FileText } from 'lucide-react';
+import { useParams, Link } from 'react-router-dom';
+import { Download, FileText, Sparkles } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
-import ModernTemplate from '../templates/ModernTemplate';
-import ProfessionalTemplate from '../templates/ProfessionalTemplate';
-import CreativeTemplate from '../templates/CreativeTemplate';
-import PremiumTemplate1 from '../templates/PremiumTemplate1';
-import PremiumTemplate2 from '../templates/PremiumTemplate2';
-import PremiumTemplate3 from '../templates/PremiumTemplate3';
-import PremiumTemplate4 from '../templates/PremiumTemplate4';
+import { renderTemplate } from '../components/TemplatePreview';
+import ScaledResumeFrame from '../components/ScaledResumeFrame';
 import Seo from '../components/Seo';
 import { track } from '../utils/analytics';
-
-const renderTemplate = (templateId, data) => {
-  const props = { data };
-  switch (templateId) {
-    case 'modern': return <ModernTemplate {...props} />;
-    case 'professional': return <ProfessionalTemplate {...props} />;
-    case 'creative': return <CreativeTemplate {...props} />;
-    case 'premium-1': return <PremiumTemplate1 {...props} />;
-    case 'premium-2': return <PremiumTemplate2 {...props} />;
-    case 'premium-3': return <PremiumTemplate3 {...props} />;
-    case 'premium-4': return <PremiumTemplate4 {...props} />;
-    default: return <ModernTemplate {...props} />;
-  }
-};
 
 const PublicResume = () => {
   const { slug } = useParams();
@@ -43,26 +24,27 @@ const PublicResume = () => {
         const res = await api.get(`/api/public/resume/${slug}`);
         if (!active) return;
         setData(res.data);
-        // Record a single view (guarded against StrictMode double-mount).
         if (!tracked.current) {
           tracked.current = true;
           api.post(`/api/public/resume/${slug}/view`).catch(() => {});
         }
-      } catch (error) {
+      } catch {
         if (active) setNotFound(true);
       } finally {
         if (active) setLoading(false);
       }
     })();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
   const exportToPDF = async () => {
-    const element = document.getElementById('public-resume');
+    const element = document.getElementById('public-resume-export') || document.getElementById('public-resume');
     if (!element) return;
     toast.loading('Generating PDF...');
     try {
-      const canvas = await html2canvas(element, { scale: 2, useCORS: true });
+      const canvas = await html2canvas(element, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
       const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF('p', 'mm', 'a4');
       const pdfWidth = pdf.internal.pageSize.getWidth();
@@ -72,7 +54,7 @@ const PublicResume = () => {
       track('resume_exported', { source: 'public' });
       toast.dismiss();
       toast.success('PDF downloaded');
-    } catch (error) {
+    } catch {
       toast.dismiss();
       toast.error('PDF generation failed');
     }
@@ -80,48 +62,73 @@ const PublicResume = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#4248f5]"></div>
+      <div className="min-h-screen pt-24 pb-16 px-4">
+        <div className="max-w-4xl mx-auto space-y-4">
+          <div className="h-12 w-48 ml-auto rounded-xl skeleton-shimmer" />
+          <div className="h-[680px] rounded-3xl skeleton-shimmer" />
+        </div>
       </div>
     );
   }
 
   if (notFound) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center text-center px-6">
-        <FileText className="w-20 h-20 text-gray-300 dark:text-gray-600 mb-4" />
-        <h1 className="text-2xl font-bold mb-2">Resume not available</h1>
-        <p className="text-gray-600 dark:text-gray-300">This link is invalid or the resume is no longer published.</p>
+      <div className="min-h-screen flex flex-col items-center justify-center text-center px-6 pt-20">
+        <div className="p-4 rounded-2xl spatial-glass mb-4">
+          <FileText className="w-14 h-14 text-slate-400 dark:text-slate-500" />
+        </div>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Resume not available</h1>
+        <p className="text-sm text-slate-600 dark:text-slate-300 mb-6 max-w-sm">
+          This link is invalid or the resume has been unpublished by its owner.
+        </p>
+        <Link to="/" className="btn-primary px-5 py-2.5 text-sm">
+          Explore ResumeAI
+        </Link>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen pt-24 pb-16 px-4">
+    <div className="min-h-screen pt-24 pb-16 px-3 sm:px-6">
       <Seo
         title={data?.personalInfo?.fullName ? `${data.personalInfo.fullName} — Resume` : 'Resume'}
         description={data?.personalInfo?.summary || 'A resume hosted on ResumeAI.'}
         noindex
       />
       <div className="max-w-4xl mx-auto">
-        <div className="flex items-center justify-end mb-4">
-          <button
-            onClick={exportToPDF}
-            className="px-4 py-2 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl font-medium flex items-center gap-2 transition-colors"
-          >
+        <div className="spatial-glass rounded-2xl p-3 sm:p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">
+              {data?.personalInfo?.fullName || 'Resume'}
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Hosted on ResumeAI · ATS-Verified</p>
+          </div>
+          <button type="button" onClick={exportToPDF} className="btn-primary px-4 py-2 text-xs sm:text-sm">
             <Download className="w-4 h-4" /> Download PDF
           </button>
         </div>
 
-        <div className="bg-white rounded-3xl shadow-2xl overflow-hidden">
-          <div id="public-resume" className="min-h-[1000px]">
+        <div className="bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200/80 dark:border-white/10">
+          <ScaledResumeFrame id="public-resume">
             {renderTemplate(data.templateId, data)}
-          </div>
+          </ScaledResumeFrame>
         </div>
 
-        <p className="text-center text-xs text-gray-400 dark:text-gray-500 mt-6">
-          Built with ResumeAI
-        </p>
+        <div className="text-center mt-6">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-[#fc6203] dark:hover:text-[#ffa46b] transition-colors"
+          >
+            <Sparkles className="w-3.5 h-3.5" /> Built with ResumeAI
+          </Link>
+        </div>
+      </div>
+
+      {/* Off-screen unscaled A4 copy for crisp PDF export on <=768px screens */}
+      <div aria-hidden="true" className="fixed left-[-99999px] top-0 w-[794px] bg-white pointer-events-none">
+        <div id="public-resume-export" className="bg-white w-[794px]">
+          {renderTemplate(data.templateId, data)}
+        </div>
       </div>
     </div>
   );

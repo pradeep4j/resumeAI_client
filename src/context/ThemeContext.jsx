@@ -11,7 +11,7 @@ export const useTheme = () => {
 };
 
 // Dark by default. Honours a previously-saved choice and keeps the <html> `dark`
-// class + localStorage in sync. The no-flash init in index.html handles first paint.
+// class + localStorage + theme-color meta in sync.
 export const ThemeProvider = ({ children }) => {
   const [theme, setTheme] = useState(() => {
     if (typeof window === 'undefined') return 'dark';
@@ -26,6 +26,8 @@ export const ThemeProvider = ({ children }) => {
       root.classList.remove('dark');
     }
     localStorage.setItem('theme', theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#140b06' : '#f6f8fc');
   }, [theme]);
 
   const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));

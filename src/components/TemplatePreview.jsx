@@ -1,4 +1,5 @@
-// Shared template rendering + a uniform A4 thumbnail used by the Templates and Pricing pages.
+// Shared template rendering + a fluid, auto-scaling A4 thumbnail for Dashboard, Templates & Pricing.
+import { useEffect, useRef, useState } from 'react';
 import ModernTemplate from '../templates/ModernTemplate';
 import ProfessionalTemplate from '../templates/ProfessionalTemplate';
 import CreativeTemplate from '../templates/CreativeTemplate';
@@ -21,19 +22,51 @@ export const renderTemplate = (templateId, data) => {
   }
 };
 
-const PAGE_W = 794;                              // A4 width @ 96dpi
+const PAGE_W = 794; // A4 width @ 96dpi
 const A4 = 297 / 210;
-const PAGE_H = Math.round(PAGE_W * A4);          // ~1123
+const PAGE_H = Math.round(PAGE_W * A4); // ~1123
 
-// A full A4 page render scaled uniformly into a fixed-width card — crisp & identical for every
-// template. `width` controls the thumbnail size.
-export const TemplateThumb = ({ templateId, data, width = 300 }) => {
-  const scale = width / PAGE_W;
-  const height = Math.round(width * A4);
+/**
+ * Fluid A4 page thumbnail: adapts smoothly to its container width on mobile <= 768px
+ * and desktop grids, or respects an explicit fixed pixel `width` when provided.
+ */
+export const TemplateThumb = ({ templateId, data, width, className = '' }) => {
+  const containerRef = useRef(null);
+  const [measuredW, setMeasuredW] = useState(width || 300);
+
+  useEffect(() => {
+    if (width) {
+      setMeasuredW(width);
+      return undefined;
+    }
+    const el = containerRef.current;
+    if (!el) return undefined;
+    const update = () => {
+      if (el.clientWidth > 0) setMeasuredW(el.clientWidth);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [width]);
+
+  const scale = measuredW / PAGE_W;
+
   return (
-    <div className="relative overflow-hidden bg-white" style={{ width, height }}>
-      <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.04]">
-        <div style={{ width: PAGE_W, height: PAGE_H, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
+    <div
+      ref={containerRef}
+      className={`relative overflow-hidden bg-white ${width ? '' : 'w-full'} ${className}`}
+      style={width ? { width, height: Math.round(width * A4) } : { aspectRatio: '210 / 297' }}
+    >
+      <div className="absolute inset-0 transition-transform duration-500 ease-out group-hover:scale-[1.03]">
+        <div
+          style={{
+            width: PAGE_W,
+            height: PAGE_H,
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left',
+          }}
+        >
           {renderTemplate(templateId, data)}
         </div>
       </div>

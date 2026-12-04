@@ -2,13 +2,13 @@ import { formatDateRange, formatMonthYear, linkHref, displayUrl } from '../utils
 
 const ProfessionalTemplate = ({ data }) => {
   const p = data.personalInfo || {};
-  const sectionH = 'text-base font-bold text-gray-900 uppercase tracking-wider mb-3 border-b border-gray-300 pb-1';
+  const sectionH = 'text-base font-bold text-[#73462a] uppercase tracking-wider mb-3 border-b border-[#fc6203]/35 pb-1';
   return (
     <div className="bg-white p-12 font-serif">
       {/* Header */}
-      <div className="text-center border-b-2 border-gray-800 pb-6 mb-6">
+      <div className="text-center border-b-2 border-[#73462a] pb-6 mb-6">
         {p.photo && (
-          <img src={p.photo} alt="" className="w-24 h-24 rounded-full object-cover mx-auto mb-3" />
+          <img src={p.photo} alt="" className="w-24 h-24 rounded-full object-cover mx-auto mb-3 ring-2 ring-[#73462a]/25" />
         )}
         <h1 className="text-5xl font-bold text-gray-900 mb-3">
           {p.fullName || 'Your Name'}
@@ -19,8 +19,8 @@ const ProfessionalTemplate = ({ data }) => {
           {p.location && <span>{p.location}</span>}
           {p.website && (
             <span>
-              <span className="text-base font-bold text-gray-900">WEBSITE: </span>
-              <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-black hover:underline">{displayUrl(p.website)}</a>
+              <span className="text-base font-bold text-[#73462a]">WEBSITE: </span>
+              <a href={linkHref(p.website)} target="_blank" rel="noopener noreferrer" className="text-gray-900 hover:underline">{displayUrl(p.website)}</a>
             </span>
           )}
           {p.linkedin && <a href={linkHref(p.linkedin)} target="_blank" rel="noopener noreferrer" className="text-gray-700 hover:underline">{displayUrl(p.linkedin)}</a>}
@@ -109,12 +109,12 @@ const ProfessionalTemplate = ({ data }) => {
               </div>
               {project.description && <p className="text-gray-600 leading-relaxed">{project.description}</p>}
               {project.technologies && project.technologies.filter(Boolean).length > 0 && (
-                <p className="text-gray-600 text-sm italic"><span className="text-base font-bold not-italic text-gray-900">TECHNOLOGIES: </span>{project.technologies.filter(Boolean).join(', ')}</p>
+                <p className="text-gray-600 text-sm italic"><span className="text-base font-bold not-italic text-[#73462a]">TECHNOLOGIES: </span>{project.technologies.filter(Boolean).join(', ')}</p>
               )}
               {project.link && (
                 <p className="text-gray-700 text-sm">
-                  <span className="text-base font-bold text-gray-900">WEBSITE: </span>
-                  <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="text-black hover:underline">{displayUrl(project.link)}</a>
+                  <span className="text-base font-bold text-[#73462a]">WEBSITE: </span>
+                  <a href={linkHref(project.link)} target="_blank" rel="noopener noreferrer" className="text-gray-900 hover:underline">{displayUrl(project.link)}</a>
                 </p>
               )}
             </div>

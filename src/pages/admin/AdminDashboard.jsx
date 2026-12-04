@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { Users, Crown, FileText, Briefcase, Download, Globe, ShoppingBag, Search } from 'lucide-react';
 import api from '../../utils/api';
-import { Users, Crown, FileText, Briefcase, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-// Read-only admin overview: stat cards + a searchable, paginated users table (SAFE fields only).
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
   const [users, setUsers] = useState([]);
@@ -21,8 +21,12 @@ export default function AdminDashboard() {
   useEffect(() => {
     setLoading(true);
     const t = setTimeout(() => {
-      api.get('/api/admin/users', { params: { page, limit, q } })
-        .then(({ data }) => { setUsers(data.users); setTotal(data.total); })
+      api
+        .get('/api/admin/users', { params: { page, limit, q } })
+        .then(({ data }) => {
+          setUsers(data.users);
+          setTotal(data.total);
+        })
         .catch(() => {})
         .finally(() => setLoading(false));
     }, q ? 300 : 0);
@@ -43,7 +47,7 @@ export default function AdminDashboard() {
       link.remove();
       toast.dismiss();
       toast.success('Leads CSV exported!');
-    } catch (e) {
+    } catch {
       toast.dismiss();
       toast.error('Failed to export leads CSV');
     } finally {
@@ -52,7 +56,13 @@ export default function AdminDashboard() {
   };
 
   const pages = Math.max(1, Math.ceil(total / limit));
-  const fmt = (d) => { try { return new Date(d).toLocaleDateString(); } catch { return ''; } };
+  const fmt = (d) => {
+    try {
+      return new Date(d).toLocaleDateString();
+    } catch {
+      return '';
+    }
+  };
 
   const cards = stats
     ? [
@@ -60,99 +70,122 @@ export default function AdminDashboard() {
         { label: 'Pro AI', value: stats.proUsers, icon: Crown },
         { label: 'Resumes', value: stats.resumes, icon: FileText },
         { label: 'Applications', value: stats.applications, icon: Briefcase },
+        { label: 'Published', value: stats.publishedResumes, icon: Globe },
+        { label: 'Buyers', value: stats.purchasers, icon: ShoppingBag },
       ]
     : [];
 
   return (
-    <div className="min-h-screen pt-28 px-6 pb-20">
+    <div className="min-h-screen pt-24 sm:pt-28 px-4 sm:px-6 pb-20">
       <div className="max-w-6xl mx-auto">
-        <h1 className="text-4xl font-bold mb-8 gradient-text">Admin</h1>
+        <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="type-h1 mb-8 gradient-text">
+          Admin Overview
+        </motion.h1>
 
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-4 mb-10">
-          {cards.map((c) => (
-            <div key={c.label} className="glass-effect rounded-2xl p-5">
-              <c.icon className="w-6 h-6 text-[#4248f5] dark:text-[#4248f5] mb-2" />
-              <div className="text-2xl font-bold">{c.value}</div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">{c.label}</div>
-            </div>
-          ))}
-          {stats && (
-            <div className="glass-effect rounded-2xl p-5">
-              <div className="text-2xl font-bold">{stats.publishedResumes}</div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">Published</div>
-            </div>
-          )}
-          {stats && (
-            <div className="glass-effect rounded-2xl p-5">
-              <div className="text-2xl font-bold">{stats.purchasers}</div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">Buyers</div>
-            </div>
-          )}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 mb-8">
+          {cards.map((c) => {
+            const Icon = c.icon;
+            return (
+              <div key={c.label} className="card-interactive rounded-2xl p-4 sm:p-5">
+                <Icon className="w-5 h-5 text-[#fc6203] dark:text-[#ff8538] mb-2" />
+                <div className="text-2xl font-extrabold font-display text-slate-900 dark:text-white tabular-nums">
+                  {c.value}
+                </div>
+                <div className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">{c.label}</div>
+              </div>
+            );
+          })}
         </div>
 
-        <div className="glass-effect rounded-2xl p-5">
-          <div className="flex flex-wrap items-center justify-between mb-4 gap-3">
-            <h2 className="text-xl font-bold">
-              Users <span className="text-sm font-normal text-gray-500">({total})</span>
+        <div className="spatial-glass rounded-3xl p-4 sm:p-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-5 gap-3">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+              Users <span className="text-sm font-normal text-slate-500 tabular-nums">({total})</span>
             </h2>
-            <div className="flex items-center gap-3">
-              <input
-                value={q}
-                onChange={(e) => { setPage(1); setQ(e.target.value); }}
-                placeholder="Search email or name…"
-                className="px-3 py-2 rounded-xl glass-effect text-sm w-56 max-w-full"
-              />
-              <button
-                type="button"
-                onClick={exportLeads}
-                disabled={exporting}
-                className="px-4 py-2 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl text-sm font-semibold flex items-center gap-2 transition-colors disabled:opacity-50"
-              >
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  value={q}
+                  onChange={(e) => {
+                    setPage(1);
+                    setQ(e.target.value);
+                  }}
+                  placeholder="Search email or name…"
+                  className="w-full sm:w-56 pl-9 pr-3 py-2 rounded-xl input-surface text-sm"
+                />
+              </div>
+              <button type="button" onClick={exportLeads} disabled={exporting} className="btn-primary px-4 py-2 text-xs sm:text-sm">
                 <Download className="w-4 h-4" />
-                Export CSV
+                <span>Export CSV</span>
               </button>
             </div>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-xs sm:text-sm min-w-[600px]">
               <thead>
-                <tr className="text-left text-gray-500 dark:text-gray-400 border-b border-white/10">
-                  <th className="py-2 pr-4">Email</th>
-                  <th className="py-2 pr-4">Name</th>
-                  <th className="py-2 pr-4">Plan</th>
-                  <th className="py-2 pr-4">Buys</th>
-                  <th className="py-2 pr-4">AI</th>
-                  <th className="py-2 pr-4">Joined</th>
+                <tr className="text-left text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-white/10">
+                  <th className="py-2.5 pr-4 font-semibold">Email</th>
+                  <th className="py-2.5 pr-4 font-semibold">Name</th>
+                  <th className="py-2.5 pr-4 font-semibold">Plan</th>
+                  <th className="py-2.5 pr-4 font-semibold">Buys</th>
+                  <th className="py-2.5 pr-4 font-semibold">AI Used</th>
+                  <th className="py-2.5 pr-4 font-semibold">Joined</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-slate-200/60 dark:divide-white/[0.06]">
                 {users.map((u) => (
-                  <tr key={u.id} className="border-b border-white/5">
-                    <td className="py-2 pr-4">
+                  <tr key={u.id} className="hover:bg-slate-100/60 dark:hover:bg-white/[0.03] transition-colors">
+                    <td className="py-3 pr-4 text-slate-800 dark:text-slate-200">
                       {u.email}
-                      {u.isAdmin && <span className="ml-1 text-xs text-[#4248f5] dark:text-[#4248f5]">(admin)</span>}
+                      {u.isAdmin && <span className="ml-1.5 text-xs font-semibold text-[#fc6203] dark:text-[#ffa46b]">(admin)</span>}
                     </td>
-                    <td className="py-2 pr-4">{u.name}</td>
-                    <td className="py-2 pr-4">
-                      {u.plan === 'pro' ? <span className="text-[#4248f5] dark:text-[#4248f5] font-semibold">Pro</span> : 'Free'}
+                    <td className="py-3 pr-4 text-slate-700 dark:text-slate-300">{u.name}</td>
+                    <td className="py-3 pr-4">
+                      {u.plan === 'pro' ? (
+                        <span className="px-2 py-0.5 rounded-full text-xs font-semibold spatial-badge">Pro</span>
+                      ) : (
+                        <span className="text-slate-500 dark:text-slate-400">Free</span>
+                      )}
                     </td>
-                    <td className="py-2 pr-4">{u.purchasedCount}</td>
-                    <td className="py-2 pr-4">{u.aiUsed}</td>
-                    <td className="py-2 pr-4">{fmt(u.createdAt)}</td>
+                    <td className="py-3 pr-4 tabular-nums">{u.purchasedCount}</td>
+                    <td className="py-3 pr-4 tabular-nums">{u.aiUsed}</td>
+                    <td className="py-3 pr-4 text-slate-500 dark:text-slate-400 tabular-nums">{fmt(u.createdAt)}</td>
                   </tr>
                 ))}
                 {!loading && users.length === 0 && (
-                  <tr><td colSpan="6" className="py-6 text-center text-gray-500">No users found.</td></tr>
+                  <tr>
+                    <td colSpan="6" className="py-8 text-center text-slate-500 dark:text-slate-400">
+                      No users found.
+                    </td>
+                  </tr>
                 )}
               </tbody>
             </table>
           </div>
+
           {pages > 1 && (
-            <div className="flex items-center justify-center gap-3 mt-4">
-              <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="px-3 py-1.5 glass-effect rounded-lg text-sm disabled:opacity-40">Prev</button>
-              <span className="text-sm text-gray-500">{page} / {pages}</span>
-              <button onClick={() => setPage((p) => Math.min(pages, p + 1))} disabled={page >= pages} className="px-3 py-1.5 glass-effect rounded-lg text-sm disabled:opacity-40">Next</button>
+            <div className="flex items-center justify-center gap-3 mt-5">
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page <= 1}
+                className="btn-secondary px-3.5 py-1.5 text-xs sm:text-sm"
+              >
+                Prev
+              </button>
+              <span className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+                {page} / {pages}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.min(pages, p + 1))}
+                disabled={page >= pages}
+                className="btn-secondary px-3.5 py-1.5 text-xs sm:text-sm"
+              >
+                Next
+              </button>
             </div>
           )}
         </div>

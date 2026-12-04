@@ -14,7 +14,7 @@ export default function AdminRoute({ children }) {
   if (authLoading || (user && user.isAdmin === undefined && adminLoading)) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#4248f5]"></div>
+        <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#fc6203]"></div>
 
       </div>
     );

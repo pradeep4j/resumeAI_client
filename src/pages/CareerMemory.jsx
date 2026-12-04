@@ -7,14 +7,13 @@ import api from '../utils/api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { compressImage } from '../utils/compressImage';
-import CreatableSelect from 'react-select/creatable';
+import TagSelectField from '../components/TagSelectField';
 
 const BLANK = {
   experiences: { company: '', position: '', location: '', startDate: '', endDate: '', current: false, description: '', highlights: [] },
   education: { institution: '', degree: '', field: '', location: '', startDate: '', endDate: '', gpa: '' },
   skills: { category: '', items: [] },
   projects: { name: '', description: '', technologies: [], link: '', startDate: '', endDate: '', highlights: [] },
-
   certifications: { name: '', issuer: '', date: '', credentialId: '' },
   languages: { language: '', proficiency: '' },
   achievements: { title: '', detail: '', metric: '', date: '', tags: [] },
@@ -33,13 +32,24 @@ const EMPTY_MEMORY = {
   achievements: [],
 };
 
-const inputClass =
-  'w-full px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#4248f5] input-surface';
+const SECTION_LINKS = [
+  { id: 'sec-header-profile', label: 'Profile' },
+  { id: 'sec-header-contact', label: 'Contact' },
+  { id: 'sec-header-experiences', label: 'Experience' },
+  { id: 'sec-header-education', label: 'Education' },
+  { id: 'sec-header-skills', label: 'Skills' },
+  { id: 'sec-header-projects', label: 'Projects' },
+  { id: 'sec-header-certifications', label: 'Certs' },
+  { id: 'sec-header-achievements', label: 'Achievements' },
+  { id: 'sec-header-languages', label: 'Languages' },
+];
+
+const inputClass = 'w-full px-3.5 py-2.5 rounded-xl input-surface text-sm';
 
 const Field = ({ label, error, id, ...props }) => (
   <div>
-    {label && <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{label}</label>}
-    <input id={id} type="text" className={`${inputClass} ${error ? 'border-red-500 ring-2 ring-red-500/50' : ''}`} {...props} />
+    {label && <label className="block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">{label}</label>}
+    <input id={id} type="text" className={`${inputClass} ${error ? '!border-red-500 ring-2 ring-red-500/30' : ''}`} {...props} />
     {error && (
       <p className="text-xs text-red-500 mt-1 flex items-center gap-1 font-medium">
         <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
@@ -62,8 +72,8 @@ const MonthField = ({ label, error, id, min, value, ...props }) => {
   const valISO = formatMinDate(value) || '';
   return (
     <div>
-      {label && <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{label}</label>}
-      <input id={id} type="date" min={minISO} value={valISO} className={`${inputClass} ${error ? 'border-red-500 ring-2 ring-red-500/50' : ''}`} {...props} />
+      {label && <label className="block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">{label}</label>}
+      <input id={id} type="date" min={minISO} value={valISO} className={`${inputClass} ${error ? '!border-red-500 ring-2 ring-red-500/30' : ''}`} {...props} />
       {error && (
         <p className="text-xs text-red-500 mt-1 flex items-center gap-1 font-medium">
           <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
@@ -74,23 +84,15 @@ const MonthField = ({ label, error, id, min, value, ...props }) => {
   );
 };
 
-
-
-
-
 const SectionHeader = ({ title, hint, onAdd, error, sectionId }) => (
-  <div className="mb-3" id={sectionId}>
-    <div className="flex items-center justify-between">
+  <div className="mb-3.5 scroll-mt-28" id={sectionId}>
+    <div className="flex items-center justify-between gap-2">
       <div>
-        <h3 className="text-xl font-bold">{title}</h3>
-        {hint && <p className="text-xs text-gray-500 dark:text-gray-400">{hint}</p>}
+        <h3 className="text-lg sm:text-xl font-bold font-display text-slate-900 dark:text-white">{title}</h3>
+        {hint && <p className="text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
       </div>
       {onAdd && (
-        <button
-          type="button"
-          onClick={onAdd}
-          className="px-3 py-2 bg-[#4248f5] hover:bg-[#353bd6] text-white rounded-xl text-sm font-medium flex items-center gap-1 transition-colors cursor-pointer"
-        >
+        <button type="button" onClick={onAdd} className="btn-primary px-3 py-1.5 text-xs sm:text-sm shrink-0">
           <Plus className="w-4 h-4" /> Add
         </button>
       )}
@@ -104,30 +106,31 @@ const SectionHeader = ({ title, hint, onAdd, error, sectionId }) => (
   </div>
 );
 
-
 const RemoveButton = ({ onClick }) => (
-  <button onClick={onClick} className="text-red-600 dark:text-red-400 text-sm font-medium flex items-center gap-1 mt-1">
-    <Trash2 className="w-4 h-4" /> Remove
+  <button
+    type="button"
+    onClick={onClick}
+    className="text-red-600 dark:text-red-400 hover:bg-red-500/10 px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 mt-1 transition-colors"
+  >
+    <Trash2 className="w-3.5 h-3.5" /> Remove
   </button>
 );
 
 const Card = ({ children }) => (
-  <div className="mb-4 p-4 bg-white/50 dark:bg-white/5 border border-white/40 dark:border-white/10 rounded-xl space-y-2">{children}  </div>
+  <div className="mb-4 p-4 rounded-2xl bg-slate-50/90 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] space-y-3">
+    {children}
+  </div>
 );
 
-// "Improve with AI" — grounded rewrite of a single field. Degrades gracefully until the
-// AI key is configured server-side (shows a friendly "coming soon" message).
 const AiEnhance = ({ field, text, context, onAccept, hidden }) => {
-  if (hidden) return null;
-  
   const [loading, setLoading] = useState(false);
   const [suggestion, setSuggestion] = useState(null);
 
+  if (hidden) return null;
+
   const run = async () => {
     if (!text || !text.trim()) {
-      toast.error('Write something first, then improve it with AI', {
-        style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
-      });
+      toast.error('Write something first, then improve it with AI');
       return;
     }
     setLoading(true);
@@ -140,11 +143,9 @@ const AiEnhance = ({ field, text, context, onAccept, hidden }) => {
       if (code === 'AI_NOT_CONFIGURED') {
         toast('✨ AI assistant goes live once the API key is added — coming soon!', { icon: '⏳' });
       } else if (code === 'AI_LIMIT_REACHED' || code === 'QUOTA_EXCEEDED') {
-        // Free-plan AI cap hit — the global UpgradeModal opens via the api.js 402 interceptor.
+        // Global UpgradeModal opens via api.js 402 interceptor.
       } else {
-        toast.error(err.response?.data?.error || 'AI request failed', {
-          style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
-        });
+        toast.error(err.response?.data?.error || 'AI request failed');
       }
     } finally {
       setLoading(false);
@@ -157,29 +158,33 @@ const AiEnhance = ({ field, text, context, onAccept, hidden }) => {
         type="button"
         onClick={run}
         disabled={loading}
-        className="inline-flex items-center gap-1 text-xs font-semibold text-[#4248f5] dark:text-[#4248f5] hover:text-[#4248f5] disabled:opacity-50 transition-colors mt-2"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#fc6203]/10 text-[#fc6203] dark:text-[#ffa46b] hover:bg-[#fc6203]/20 disabled:opacity-50 transition-colors mt-1"
       >
         <Sparkles className="w-3.5 h-3.5" />
-        {loading ? 'Thinking…' : 'Improve with AI'}
+        {loading ? 'Polishing with AI…' : 'Improve with AI'}
       </button>
 
       {suggestion && (
-        <div className="mt-2 p-3 rounded-lg border border-[#4248f5]/30 bg-[#4248f5]/5">
-          <p className="text-xs font-semibold text-[#4248f5] dark:text-[#4248f5] mb-1">AI suggestion</p>
-          <p className="text-sm text-gray-700 dark:text-gray-200 whitespace-pre-wrap">{suggestion}</p>
-          <div className="flex gap-2 mt-2">
+        <div className="mt-2.5 p-3.5 rounded-xl border border-[#fc6203]/30 bg-[#fc6203]/[0.06]">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#fc6203] dark:text-[#ffa46b] mb-1">
+            AI suggestion
+          </p>
+          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
+            {suggestion}
+          </p>
+          <div className="flex gap-2 mt-2.5">
             <button
               type="button"
-              onClick={() => { onAccept(suggestion); setSuggestion(null); toast.success('Applied', { style: { background: '#dcfce3', color: '#166534', border: '1px solid #4ade80' } }); }}
-              className="px-3 py-1 text-xs bg-[#4248f5] hover:bg-[#4248f5] text-white rounded-md transition-colors"
+              onClick={() => {
+                onAccept(suggestion);
+                setSuggestion(null);
+                toast.success('Applied');
+              }}
+              className="btn-primary px-3 py-1.5 text-xs"
             >
               Accept
             </button>
-            <button
-              type="button"
-              onClick={() => setSuggestion(null)}
-              className="px-3 py-1 text-xs glass-effect rounded-md text-gray-700 dark:text-gray-200"
-            >
+            <button type="button" onClick={() => setSuggestion(null)} className="btn-secondary px-3 py-1.5 text-xs">
               Discard
             </button>
           </div>
@@ -198,6 +203,7 @@ const CareerMemory = () => {
   const [templateId, setTemplateId] = useState('modern');
   const { user } = useAuth();
   const [subscription, setSubscription] = useState(user?.subscription || null);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const checkProStatus = (sub) => {
     if (!sub || sub.plan !== 'pro') return false;
@@ -210,10 +216,15 @@ const CareerMemory = () => {
 
   useEffect(() => {
     let alive = true;
-    api.get('/api/billing/me')
-      .then(({ data }) => { if (alive && data?.subscription) setSubscription(data.subscription); })
+    api
+      .get('/api/billing/me')
+      .then(({ data }) => {
+        if (alive && data?.subscription) setSubscription(data.subscription);
+      })
       .catch(() => {});
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -223,13 +234,12 @@ const CareerMemory = () => {
   const fetchMemory = async () => {
     try {
       const { data } = await api.get('/api/career-memory');
-      // Merge into the empty shape so all sections/fields exist even on a fresh record.
       setMemory({
         ...EMPTY_MEMORY,
         ...data,
         contact: { ...EMPTY_MEMORY.contact, ...(data.contact || {}) },
       });
-    } catch (error) {
+    } catch {
       toast.error('Failed to load career memory');
     } finally {
       setLoading(false);
@@ -244,24 +254,23 @@ const CareerMemory = () => {
     setMemory((m) => ({ ...m, [section]: [...m[section], { ...BLANK[section] }] }));
     setFieldErrors((prev) => ({ ...prev, [`sec-${section}`]: null }));
   };
+
   const updateItem = (section, index, field, value) =>
     setMemory((m) => ({
       ...m,
       [section]: m[section].map((it, i) => (i === index ? { ...it, [field]: value } : it)),
     }));
+
   const removeItem = (section, index) =>
     setMemory((m) => ({ ...m, [section]: m[section].filter((_, i) => i !== index) }));
 
   const updateListField = (section, index, field, raw) =>
     updateItem(section, index, field, raw.split(',').map((s) => s.trim()));
+
   const updateLinesField = (section, index, field, raw) =>
     updateItem(section, index, field, raw.split('\n'));
 
-  const [fieldErrors, setFieldErrors] = useState({});
-
-
   const isBlank = (val) => !val || typeof val !== 'string' || !val.trim();
-  const str = (val) => (typeof val === 'string' ? val.trim() : '');
   const hasDate = (val) => typeof val === 'string' && val.trim().length > 0;
 
   const validate = () => {
@@ -289,9 +298,7 @@ const CareerMemory = () => {
           } else if (hasDate(exp.startDate) && hasDate(exp.endDate)) {
             const s = formatMinDate(exp.startDate);
             const e = formatMinDate(exp.endDate);
-            if (s && e && e < s) {
-              errs[`exp-${index}-endDate`] = 'End date must be after start date';
-            }
+            if (s && e && e < s) errs[`exp-${index}-endDate`] = 'End date must be after start date';
           }
         }
         if (isBlank(exp.description)) errs[`exp-${index}-description`] = 'Description is required';
@@ -305,17 +312,13 @@ const CareerMemory = () => {
         if (isBlank(edu.institution)) errs[`edu-${index}-institution`] = 'Institution is required';
         if (isBlank(edu.degree)) errs[`edu-${index}-degree`] = 'Degree is required';
         if (isBlank(edu.field)) errs[`edu-${index}-field`] = 'Field of study is required';
-        if (!hasDate(edu.startDate)) {
-          errs[`edu-${index}-startDate`] = 'Start date is required';
-        }
+        if (!hasDate(edu.startDate)) errs[`edu-${index}-startDate`] = 'Start date is required';
         if (!hasDate(edu.endDate)) {
           errs[`edu-${index}-endDate`] = 'End date is required';
         } else if (hasDate(edu.startDate) && hasDate(edu.endDate)) {
           const s = formatMinDate(edu.startDate);
           const e = formatMinDate(edu.endDate);
-          if (s && e && e < s) {
-            errs[`edu-${index}-endDate`] = 'End date must be after start date';
-          }
+          if (s && e && e < s) errs[`edu-${index}-endDate`] = 'End date must be after start date';
         }
       });
     }
@@ -336,38 +339,39 @@ const CareerMemory = () => {
         if (isBlank(proj.name)) errs[`proj-${index}-name`] = 'Project name is required';
         if (isBlank(proj.description)) errs[`proj-${index}-description`] = 'Description is required';
         if (!proj.technologies || proj.technologies.length === 0) errs[`proj-${index}-tech`] = 'At least one technology tag is required';
-        if (!hasDate(proj.startDate)) {
-          errs[`proj-${index}-startDate`] = 'Start date is required';
-        }
+        if (!hasDate(proj.startDate)) errs[`proj-${index}-startDate`] = 'Start date is required';
         if (!hasDate(proj.endDate)) {
           errs[`proj-${index}-endDate`] = 'End date is required';
         } else if (hasDate(proj.startDate) && hasDate(proj.endDate)) {
           const s = formatMinDate(proj.startDate);
           const e = formatMinDate(proj.endDate);
-          if (s && e && e < s) {
-            errs[`proj-${index}-endDate`] = 'End date must be after start date';
-          }
+          if (s && e && e < s) errs[`proj-${index}-endDate`] = 'End date must be after start date';
         }
       });
     }
-
-
-
 
     setFieldErrors(errs);
 
     const errKeys = Object.keys(errs);
     if (errKeys.length > 0) {
       const firstKey = errKeys[0];
-      const targetId = firstKey === 'headline' ? 'mem-headline'
-        : firstKey === 'summary' ? 'mem-summary'
-        : firstKey.startsWith('sec-') ? `sec-header-${firstKey.replace('sec-', '')}`
-        : firstKey;
+      const targetId =
+        firstKey === 'headline'
+          ? 'mem-headline'
+          : firstKey === 'summary'
+          ? 'mem-summary'
+          : firstKey.startsWith('sec-')
+          ? `sec-header-${firstKey.replace('sec-', '')}`
+          : firstKey;
       const el = document.getElementById(targetId);
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         setTimeout(() => {
-          try { el.focus(); } catch (e) {}
+          try {
+            el.focus();
+          } catch {
+            // ignore non-focusable
+          }
         }, 150);
       }
       return false;
@@ -375,22 +379,15 @@ const CareerMemory = () => {
     return true;
   };
 
-
-
-
   const save = async () => {
     if (!validate()) return;
     setSaving(true);
     try {
       const { data } = await api.put('/api/career-memory', memory);
       setMemory({ ...EMPTY_MEMORY, ...data, contact: { ...EMPTY_MEMORY.contact, ...(data.contact || {}) } });
-      toast.success('Career memory saved', {
-        style: { background: '#dcfce3', color: '#166534', border: '1px solid #4ade80' }
-      });
-    } catch (error) {
-      toast.error('Failed to save career memory', {
-        style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
-      });
+      toast.success('Career memory saved');
+    } catch {
+      toast.error('Failed to save career memory');
     } finally {
       setSaving(false);
     }
@@ -399,24 +396,18 @@ const CareerMemory = () => {
   const generateResume = async () => {
     if (!validate()) return;
     if (!isPro) {
-      toast.error('AI Resume Generation requires a Pro subscription', {
-        style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
-      });
+      toast.error('AI Resume Generation requires a Pro subscription');
       navigate('/pricing');
       return;
     }
     setGenerating(true);
     try {
-      await api.put('/api/career-memory', memory); // persist latest before generating
+      await api.put('/api/career-memory', memory);
       const { data } = await api.post('/api/career-memory/generate-resume', { templateId });
-      toast.success('Resume generated from your career memory', {
-        style: { background: '#dcfce3', color: '#166534', border: '1px solid #4ade80' }
-      });
+      toast.success('Resume generated from your career memory');
       navigate(`/editor/${data._id}`);
-    } catch (error) {
-      toast.error('Failed to generate resume', {
-        style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
-      });
+    } catch {
+      toast.error('Failed to generate resume');
     } finally {
       setGenerating(false);
     }
@@ -424,73 +415,87 @@ const CareerMemory = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#4248f5]"></div>
+      <div className="min-h-screen pt-24 sm:pt-28 px-4 sm:px-6 pb-20">
+        <div className="max-w-4xl mx-auto space-y-5">
+          <div className="h-10 w-60 rounded-xl skeleton-shimmer" />
+          <div className="h-16 rounded-2xl skeleton-shimmer" />
+          <div className="h-96 rounded-3xl skeleton-shimmer" />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen pt-28 px-6 pb-20">
+    <div className="min-h-screen pt-24 sm:pt-28 px-4 sm:px-6 pb-20">
       <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
           <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-[#4248f5] rounded-xl">
+            <div className="p-2.5 bg-gradient-to-br from-[#fc6203] to-orange-500 rounded-2xl shadow-lg shadow-[#fc6203]/25">
               <Brain className="w-6 h-6 text-white" />
             </div>
-            <h1 className="text-4xl font-bold gradient-text">Career Memory</h1>
+            <h1 className="type-h1 gradient-text">Career Memory</h1>
           </div>
-          <p className="text-gray-600 dark:text-gray-300">
-            Your living career fact base. Keep it up to date, then generate tailored resumes
-            from it anytime. Everything stays truthful — resumes are built from what you record here.
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
+            Your living career fact base. Record everything once, then generate truthful tailored resumes anytime.
           </p>
         </motion.div>
 
-        {/* Toolbar */}
-        <div className="glass-effect p-4 rounded-2xl mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-600 dark:text-gray-300">Template</label>
+        {/* Responsive Toolbar */}
+        <div className="spatial-glass p-4 rounded-2xl mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <label className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+              Template
+            </label>
             <select
               value={templateId}
               onChange={(e) => setTemplateId(e.target.value)}
-              className="px-3 py-2 rounded-lg input-surface focus:outline-none focus:ring-2 focus:ring-[#4248f5]"
+              className="flex-1 sm:flex-initial px-3 py-2 rounded-xl input-surface text-sm"
             >
-              <option value="modern" className='text-black'>Modern</option>
-              <option value="professional" className='text-black'>Professional</option>
-              <option value="creative" className='text-black'>Creative</option>
+              <option value="modern">Modern</option>
+              <option value="professional">Professional</option>
+              <option value="creative">Creative</option>
             </select>
           </div>
-          <div className="flex items-center gap-3">
-            <motion.button
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.96 }}
-              onClick={save}
-              disabled={saving}
-              className="px-4 py-2 glass-effect rounded-xl font-medium flex items-center gap-2 disabled:opacity-50"
-            >
-              <Save className="w-4 h-4" /> {saving ? 'Saving…' : 'Save'}
-            </motion.button>
-            <motion.button
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.96 }}
-              onClick={generateResume}
-              disabled={generating}
-              className={`px-4 py-2 text-white rounded-xl font-medium flex items-center gap-2 transition-colors bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 disabled:opacity-50`}
-            >
-              <FileDown className="w-4 h-4" /> 
-              {generating ? 'Generating…' : 'Generate Resume'}
-              <span className="text-xs bg-white/20 px-1.5 py-0.5 rounded-md ml-1">PRO</span>
-            </motion.button>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button type="button" onClick={save} disabled={saving} className="btn-secondary flex-1 sm:flex-initial px-4 py-2 text-xs sm:text-sm">
+              <Save className="w-4 h-4" /> {saving ? 'Saving…' : 'Save Memory'}
+            </button>
+            {isPro && (
+              <button
+                type="button"
+                onClick={generateResume}
+                disabled={generating}
+                className="flex-1 sm:flex-initial px-4 py-2 text-white rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 shadow-lg shadow-amber-500/25 disabled:opacity-50"
+              >
+                <FileDown className="w-4 h-4" />
+                <span>{generating ? 'Generating…' : 'Generate Resume'}</span>
+                <span className="text-[10px] bg-white/25 px-1.5 py-0.5 rounded font-bold">PRO</span>
+              </button>
+            )}
           </div>
         </div>
 
+        {/* Section Quick-Jump Pills */}
+        <div className="spatial-glass rounded-2xl p-2 mb-6 flex gap-1.5 overflow-x-auto no-scrollbar">
+          {SECTION_LINKS.map((sec) => (
+            <button
+              key={sec.id}
+              type="button"
+              onClick={() => document.getElementById(sec.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-[#fc6203]/12 hover:text-[#fc6203] dark:hover:text-[#ffa46b] transition-colors"
+            >
+              {sec.label}
+            </button>
+          ))}
+        </div>
+
         {/* Form */}
-        <div className="glass-effect p-6 rounded-3xl space-y-8">
+        <div className="spatial-glass p-4 sm:p-6 rounded-3xl space-y-8">
           {/* Profile */}
-          <section>
-            <h3 className="text-xl font-bold mb-3">Profile</h3>
-            <div className="space-y-3">
+          <section id="sec-header-profile" className="scroll-mt-28">
+            <h3 className="text-lg sm:text-xl font-bold font-display text-slate-900 dark:text-white mb-3">Profile</h3>
+            <div className="space-y-3.5">
               <Field
                 id="mem-headline"
                 label="Headline / Role *"
@@ -503,7 +508,9 @@ const CareerMemory = () => {
                 }}
               />
               <div>
-                <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Career Summary *</label>
+                <label className="block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                  Career Summary *
+                </label>
                 <textarea
                   id="mem-summary"
                   placeholder="Career summary / about you *"
@@ -512,7 +519,7 @@ const CareerMemory = () => {
                     updateTop('summary', e.target.value);
                     if (fieldErrors?.summary) setFieldErrors((prev) => ({ ...prev, summary: null }));
                   }}
-                  className={`${inputClass} min-h-[90px] ${fieldErrors?.summary ? 'border-red-500 ring-2 ring-red-500/50' : ''}`}
+                  className={`${inputClass} min-h-[95px] ${fieldErrors?.summary ? '!border-red-500 ring-2 ring-red-500/30' : ''}`}
                 />
                 {fieldErrors?.summary && (
                   <p className="text-xs text-red-500 mt-1 flex items-center gap-1 font-medium">
@@ -533,18 +540,19 @@ const CareerMemory = () => {
           </section>
 
           {/* Contact */}
-          <section>
-            <h3 className="text-xl font-bold mb-3">Contact</h3>
+          <section id="sec-header-contact" className="scroll-mt-28">
+            <h3 className="text-lg sm:text-xl font-bold font-display text-slate-900 dark:text-white mb-3">Contact</h3>
 
-            {/* Profile photo */}
             <div className="flex items-center gap-4 mb-4">
-              <div className="w-20 h-20 rounded-full overflow-hidden bg-white/50 dark:bg-white/10 border border-white/40 dark:border-white/10 flex items-center justify-center shrink-0">
-                {memory.contact.photo
-                  ? <img src={memory.contact.photo} alt="" className="w-full h-full object-cover" />
-                  : <User className="w-8 h-8 text-gray-400" />}
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/15 flex items-center justify-center shrink-0">
+                {memory.contact.photo ? (
+                  <img src={memory.contact.photo} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <User className="w-7 h-7 text-slate-400" />
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
-                <label className="px-3 py-2 text-sm glass-effect rounded-lg cursor-pointer hover:bg-white/70 dark:hover:bg-white/10 transition-colors">
+                <label className="btn-secondary px-3.5 py-2 text-xs sm:text-sm cursor-pointer">
                   {memory.contact.photo ? 'Change photo' : 'Upload photo'}
                   <input
                     type="file"
@@ -561,7 +569,7 @@ const CareerMemory = () => {
                       try {
                         const dataUrl = await compressImage(file);
                         updateContact('photo', dataUrl);
-                      } catch (err) {
+                      } catch {
                         toast.error('Could not process that image');
                       }
                       e.target.value = '';
@@ -569,26 +577,30 @@ const CareerMemory = () => {
                   />
                 </label>
                 {memory.contact.photo && (
-                  <button type="button" onClick={() => updateContact('photo', '')} className="px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors">
+                  <button
+                    type="button"
+                    onClick={() => updateContact('photo', '')}
+                    className="px-3 py-2 text-xs sm:text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10 rounded-xl transition-colors"
+                  >
                     Remove
                   </button>
                 )}
               </div>
             </div>
 
-            <div className="grid gap-3">
-              <Field placeholder="Full Name" value={memory.contact.fullName} onChange={(e) => updateContact('fullName', e.target.value)} />
-              <div className="grid grid-cols-2 gap-3">
-                <Field type="email" placeholder="Email" value={memory.contact.email} onChange={(e) => updateContact('email', e.target.value)} />
-                <Field placeholder="Phone" value={memory.contact.phone} onChange={(e) => updateContact('phone', e.target.value)} />
+            <div className="grid gap-3.5">
+              <Field label="Full Name" placeholder="Full Name" value={memory.contact.fullName} onChange={(e) => updateContact('fullName', e.target.value)} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <Field label="Email" type="email" placeholder="Email" value={memory.contact.email} onChange={(e) => updateContact('email', e.target.value)} />
+                <Field label="Phone" placeholder="Phone" value={memory.contact.phone} onChange={(e) => updateContact('phone', e.target.value)} />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <Field placeholder="Location" value={memory.contact.location} onChange={(e) => updateContact('location', e.target.value)} />
-                <Field placeholder="Website" value={memory.contact.website} onChange={(e) => updateContact('website', e.target.value)} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <Field label="Location" placeholder="Location" value={memory.contact.location} onChange={(e) => updateContact('location', e.target.value)} />
+                <Field label="Website" placeholder="Website" value={memory.contact.website} onChange={(e) => updateContact('website', e.target.value)} />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <Field placeholder="LinkedIn" value={memory.contact.linkedin} onChange={(e) => updateContact('linkedin', e.target.value)} />
-                <Field placeholder="GitHub" value={memory.contact.github} onChange={(e) => updateContact('github', e.target.value)} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <Field label="LinkedIn" placeholder="LinkedIn" value={memory.contact.linkedin} onChange={(e) => updateContact('linkedin', e.target.value)} />
+                <Field label="GitHub" placeholder="GitHub" value={memory.contact.github} onChange={(e) => updateContact('github', e.target.value)} />
               </div>
             </div>
           </section>
@@ -598,7 +610,7 @@ const CareerMemory = () => {
             <SectionHeader title="Experience *" onAdd={() => addItem('experiences')} error={fieldErrors?.['sec-experiences']} sectionId="sec-header-experiences" />
             {memory.experiences.map((exp, index) => (
               <Card key={index}>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Field
                     id={`exp-${index}-company`}
                     label="Company *"
@@ -622,8 +634,8 @@ const CareerMemory = () => {
                     }}
                   />
                 </div>
-                <Field placeholder="Location" value={exp.location} onChange={(e) => updateItem('experiences', index, 'location', e.target.value)} />
-                <div className="grid grid-cols-2 gap-2">
+                <Field label="Location" placeholder="Location" value={exp.location} onChange={(e) => updateItem('experiences', index, 'location', e.target.value)} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <MonthField
                     id={`exp-${index}-startDate`}
                     label="Start Date *"
@@ -647,7 +659,7 @@ const CareerMemory = () => {
                     }}
                   />
                 </div>
-                <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+                <label className="flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={!!exp.current}
@@ -661,7 +673,7 @@ const CareerMemory = () => {
                   I currently work here
                 </label>
                 <div>
-                  <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Description *</label>
+                  <label className="block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">Description *</label>
                   <textarea
                     id={`exp-${index}-description`}
                     placeholder="Description *"
@@ -670,7 +682,7 @@ const CareerMemory = () => {
                       updateItem('experiences', index, 'description', e.target.value);
                       if (fieldErrors?.[`exp-${index}-description`]) setFieldErrors((prev) => ({ ...prev, [`exp-${index}-description`]: null }));
                     }}
-                    className={`${inputClass} min-h-[60px] ${fieldErrors?.[`exp-${index}-description`] ? 'border-red-500 ring-2 ring-red-500/50' : ''}`}
+                    className={`${inputClass} min-h-[70px] ${fieldErrors?.[`exp-${index}-description`] ? '!border-red-500 ring-2 ring-red-500/30' : ''}`}
                   />
                   {fieldErrors?.[`exp-${index}-description`] && (
                     <p className="text-xs text-red-500 mt-1 flex items-center gap-1 font-medium">
@@ -683,7 +695,7 @@ const CareerMemory = () => {
                   placeholder="Highlights — one bullet per line"
                   value={(exp.highlights || []).join('\n')}
                   onChange={(e) => updateLinesField('experiences', index, 'highlights', e.target.value)}
-                  className={`${inputClass} min-h-[60px]`}
+                  className={`${inputClass} min-h-[65px]`}
                 />
                 <RemoveButton onClick={() => removeItem('experiences', index)} />
               </Card>
@@ -706,7 +718,7 @@ const CareerMemory = () => {
                     if (fieldErrors?.[`edu-${index}-institution`]) setFieldErrors((prev) => ({ ...prev, [`edu-${index}-institution`]: null }));
                   }}
                 />
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Field
                     id={`edu-${index}-degree`}
                     label="Degree *"
@@ -730,7 +742,7 @@ const CareerMemory = () => {
                     }}
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <MonthField
                     id={`edu-${index}-startDate`}
                     label="Start Date *"
@@ -752,9 +764,8 @@ const CareerMemory = () => {
                       if (fieldErrors?.[`edu-${index}-endDate`]) setFieldErrors((prev) => ({ ...prev, [`edu-${index}-endDate`]: null }));
                     }}
                   />
-                  <Field placeholder="GPA (Optional)" value={edu.gpa} onChange={(e) => updateItem('education', index, 'gpa', e.target.value)} />
+                  <Field label="GPA (Optional)" placeholder="GPA (Optional)" value={edu.gpa} onChange={(e) => updateItem('education', index, 'gpa', e.target.value)} />
                 </div>
-
                 <RemoveButton onClick={() => removeItem('education', index)} />
               </Card>
             ))}
@@ -776,57 +787,21 @@ const CareerMemory = () => {
                     if (fieldErrors?.[`sk-${index}-category`]) setFieldErrors((prev) => ({ ...prev, [`sk-${index}-category`]: null }));
                   }}
                 />
-                <div className="mt-2" id={`sk-${index}-items`}>
-                  <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Skills (max 8) *</label>
-                  <CreatableSelect
-                    isMulti
-                    noOptionsMessage={() => null}
-                    formatCreateLabel={(val) => `Add "${val}"`}
-                    value={(skill.items || [])
-                      .flatMap(s => (typeof s === 'string' ? s.split(/[•,]/) : []))
-                      .map(s => s.trim())
-                      .filter(Boolean)
-                      .slice(0, 8)
-                      .map(s => ({ label: s, value: s }))}
-                    onChange={(newValue) => {
-                      const cleanedNew = (newValue || []).map(item => (typeof item.value === 'string' ? item.value.trim() : '')).filter(Boolean);
-                      const currentItems = (skill.items || [])
-                        .flatMap(s => (typeof s === 'string' ? s.split(/[•,]/) : []))
-                        .map(s => s.trim())
-                        .filter(Boolean)
-                        .slice(0, 8);
-                      if (cleanedNew.length > currentItems.length && cleanedNew.length > 8) {
-                        toast.error('Maximum 8 skills allowed per category', {
-                          style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
-                        });
-                        return;
-                      }
-                      updateItem('skills', index, 'items', cleanedNew.slice(0, 8));
-                      if (cleanedNew.length > 0 && fieldErrors?.[`sk-${index}-items`]) {
-                        setFieldErrors((prev) => ({ ...prev, [`sk-${index}-items`]: null }));
-                      }
-                    }}
-                    placeholder="Type a skill and press Enter..."
-                    className="text-sm text-gray-900"
-                    styles={{
-                      menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                      control: (baseStyles) => ({
-                        ...baseStyles,
-                        backgroundColor: 'transparent',
-                        borderColor: fieldErrors?.[`sk-${index}-items`] ? '#ef4444' : 'rgba(156, 163, 175, 0.3)',
-                        borderRadius: '0.75rem',
-                        padding: '2px',
-                        boxShadow: 'none',
-                      })
-                    }}
-                  />
-                  {fieldErrors?.[`sk-${index}-items`] && (
-                    <p className="text-xs text-red-500 mt-1 flex items-center gap-1 font-medium">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
-                      {fieldErrors[`sk-${index}-items`]}
-                    </p>
-                  )}
-                </div>
+                <TagSelectField
+                  id={`sk-${index}-items`}
+                  label="Skills (max 8) *"
+                  items={skill.items}
+                  max={8}
+                  maxMessage="Maximum 8 skills allowed per category"
+                  placeholder="Type a skill and press Enter..."
+                  error={fieldErrors?.[`sk-${index}-items`]}
+                  onChangeItems={(nextItems) => {
+                    updateItem('skills', index, 'items', nextItems);
+                    if (nextItems.length > 0 && fieldErrors?.[`sk-${index}-items`]) {
+                      setFieldErrors((prev) => ({ ...prev, [`sk-${index}-items`]: null }));
+                    }
+                  }}
+                />
                 <RemoveButton onClick={() => removeItem('skills', index)} />
               </Card>
             ))}
@@ -849,7 +824,7 @@ const CareerMemory = () => {
                   }}
                 />
                 <div>
-                  <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Description *</label>
+                  <label className="block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1">Description *</label>
                   <textarea
                     id={`proj-${index}-description`}
                     placeholder="Description *"
@@ -858,7 +833,7 @@ const CareerMemory = () => {
                       updateItem('projects', index, 'description', e.target.value);
                       if (fieldErrors?.[`proj-${index}-description`]) setFieldErrors((prev) => ({ ...prev, [`proj-${index}-description`]: null }));
                     }}
-                    className={`${inputClass} min-h-[60px] ${fieldErrors?.[`proj-${index}-description`] ? 'border-red-500 ring-2 ring-red-500/50' : ''}`}
+                    className={`${inputClass} min-h-[70px] ${fieldErrors?.[`proj-${index}-description`] ? '!border-red-500 ring-2 ring-red-500/30' : ''}`}
                   />
                   {fieldErrors?.[`proj-${index}-description`] && (
                     <p className="text-xs text-red-500 mt-1 flex items-center gap-1 font-medium">
@@ -867,60 +842,23 @@ const CareerMemory = () => {
                     </p>
                   )}
                 </div>
-                <div className="mt-2" id={`proj-${index}-tech`}>
-                  <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Technologies (max 20) *</label>
-                  <CreatableSelect
-                    isMulti
-                    noOptionsMessage={() => null}
-                    formatCreateLabel={(val) => `Add "${val}"`}
-                    value={(project.technologies || [])
-                      .flatMap(t => (typeof t === 'string' ? t.split(/[•,]/) : []))
-                      .map(t => t.trim())
-                      .filter(Boolean)
-                      .slice(0, 20)
-                      .map(t => ({ label: t, value: t }))}
-                    onChange={(newValue) => {
-                      const cleanedNew = (newValue || []).map(item => (typeof item.value === 'string' ? item.value.trim() : '')).filter(Boolean);
-                      const currentTechs = (project.technologies || [])
-                        .flatMap(t => (typeof t === 'string' ? t.split(/[•,]/) : []))
-                        .map(t => t.trim())
-                        .filter(Boolean)
-                        .slice(0, 20);
-                      if (cleanedNew.length > currentTechs.length && cleanedNew.length > 20) {
-                        toast.error('Maximum 20 technologies allowed per project', {
-                          style: { background: '#fee2e2', color: '#991b1b', border: '1px solid #f87171' }
-                        });
-                        return;
-                      }
-                      updateItem('projects', index, 'technologies', cleanedNew.slice(0, 20));
-                      if (cleanedNew.length > 0 && fieldErrors?.[`proj-${index}-tech`]) {
-                        setFieldErrors((prev) => ({ ...prev, [`proj-${index}-tech`]: null }));
-                      }
-                    }}
-                    placeholder="Type a technology and press Enter..."
-                    className="text-sm text-gray-900"
-                    styles={{
-                      menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                      control: (baseStyles) => ({
-                        ...baseStyles,
-                        backgroundColor: 'transparent',
-                        borderColor: fieldErrors?.[`proj-${index}-tech`] ? '#ef4444' : 'rgba(156, 163, 175, 0.3)',
-                        borderRadius: '0.75rem',
-                        padding: '2px',
-                        boxShadow: 'none',
-                      })
-                    }}
-                  />
-                  {fieldErrors?.[`proj-${index}-tech`] && (
-                    <p className="text-xs text-red-500 mt-1 flex items-center gap-1 font-medium">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />
-                      {fieldErrors[`proj-${index}-tech`]}
-                    </p>
-                  )}
-                </div>
-
-                <Field placeholder="Link" value={project.link} onChange={(e) => updateItem('projects', index, 'link', e.target.value)} />
-                <div className="grid grid-cols-2 gap-2">
+                <TagSelectField
+                  id={`proj-${index}-tech`}
+                  label="Technologies (max 20) *"
+                  items={project.technologies}
+                  max={20}
+                  maxMessage="Maximum 20 technologies allowed per project"
+                  placeholder="Type a technology and press Enter..."
+                  error={fieldErrors?.[`proj-${index}-tech`]}
+                  onChangeItems={(nextTechs) => {
+                    updateItem('projects', index, 'technologies', nextTechs);
+                    if (nextTechs.length > 0 && fieldErrors?.[`proj-${index}-tech`]) {
+                      setFieldErrors((prev) => ({ ...prev, [`proj-${index}-tech`]: null }));
+                    }
+                  }}
+                />
+                <Field label="Link" placeholder="Link" value={project.link} onChange={(e) => updateItem('projects', index, 'link', e.target.value)} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <MonthField
                     id={`proj-${index}-startDate`}
                     label="Start Date *"
@@ -945,63 +883,62 @@ const CareerMemory = () => {
                 </div>
                 <RemoveButton onClick={() => removeItem('projects', index)} />
               </Card>
-
             ))}
           </section>
 
           {/* Certifications */}
           <section>
-            <SectionHeader title="Certifications" onAdd={() => addItem('certifications')} />
+            <SectionHeader title="Certifications" onAdd={() => addItem('certifications')} sectionId="sec-header-certifications" />
             {memory.certifications.map((cert, index) => (
               <Card key={index}>
-                <div className="grid grid-cols-2 gap-2">
-                  <Field placeholder="Name" value={cert.name} onChange={(e) => updateItem('certifications', index, 'name', e.target.value)} />
-                  <Field placeholder="Issuer" value={cert.issuer} onChange={(e) => updateItem('certifications', index, 'issuer', e.target.value)} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Field label="Name" placeholder="Name" value={cert.name} onChange={(e) => updateItem('certifications', index, 'name', e.target.value)} />
+                  <Field label="Issuer" placeholder="Issuer" value={cert.issuer} onChange={(e) => updateItem('certifications', index, 'issuer', e.target.value)} />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <MonthField label="Date" value={cert.date} onChange={(e) => updateItem('certifications', index, 'date', e.target.value)} />
-                  <Field placeholder="Credential ID" value={cert.credentialId} onChange={(e) => updateItem('certifications', index, 'credentialId', e.target.value)} />
+                  <Field label="Credential ID" placeholder="Credential ID" value={cert.credentialId} onChange={(e) => updateItem('certifications', index, 'credentialId', e.target.value)} />
                 </div>
                 <RemoveButton onClick={() => removeItem('certifications', index)} />
               </Card>
             ))}
           </section>
 
-          {/* Achievements — the brag bank */}
+          {/* Achievements */}
           <section>
             <SectionHeader
               title="Achievements"
               hint="Your brag bank: measurable wins you can reuse in any resume."
               onAdd={() => addItem('achievements')}
+              sectionId="sec-header-achievements"
             />
             {memory.achievements.map((a, index) => (
               <Card key={index}>
-                <Field placeholder="Title (e.g. Cut API latency)" value={a.title} onChange={(e) => updateItem('achievements', index, 'title', e.target.value)} />
+                <Field label="Title" placeholder="Title (e.g. Cut API latency)" value={a.title} onChange={(e) => updateItem('achievements', index, 'title', e.target.value)} />
                 <textarea
                   placeholder="Detail — what you did and the context"
                   value={a.detail}
                   onChange={(e) => updateItem('achievements', index, 'detail', e.target.value)}
-                  className={`${inputClass} min-h-[60px]`}
+                  className={`${inputClass} min-h-[65px]`}
                 />
-                <div className="grid grid-cols-2 gap-2">
-                  <Field placeholder="Metric (e.g. -40% p95)" value={a.metric} onChange={(e) => updateItem('achievements', index, 'metric', e.target.value)} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Field label="Metric" placeholder="Metric (e.g. -40% p95)" value={a.metric} onChange={(e) => updateItem('achievements', index, 'metric', e.target.value)} />
                   <MonthField label="Date" value={a.date} onChange={(e) => updateItem('achievements', index, 'date', e.target.value)} />
                 </div>
-                <Field placeholder="Tags (comma separated)" value={(a.tags || []).join(', ')} onChange={(e) => updateListField('achievements', index, 'tags', e.target.value)} />
+                <Field label="Tags" placeholder="Tags (comma separated)" value={(a.tags || []).join(', ')} onChange={(e) => updateListField('achievements', index, 'tags', e.target.value)} />
                 <RemoveButton onClick={() => removeItem('achievements', index)} />
               </Card>
             ))}
           </section>
 
-
           {/* Languages */}
           <section>
-            <SectionHeader title="Languages" onAdd={() => addItem('languages')} />
+            <SectionHeader title="Languages" onAdd={() => addItem('languages')} sectionId="sec-header-languages" />
             {memory.languages.map((lang, index) => (
               <Card key={index}>
-                <div className="grid grid-cols-2 gap-2">
-                  <Field placeholder="Language" value={lang.language} onChange={(e) => updateItem('languages', index, 'language', e.target.value)} />
-                  <Field placeholder="Proficiency" value={lang.proficiency} onChange={(e) => updateItem('languages', index, 'proficiency', e.target.value)} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Field label="Language" placeholder="Language" value={lang.language} onChange={(e) => updateItem('languages', index, 'language', e.target.value)} />
+                  <Field label="Proficiency" placeholder="Proficiency" value={lang.proficiency} onChange={(e) => updateItem('languages', index, 'proficiency', e.target.value)} />
                 </div>
                 <RemoveButton onClick={() => removeItem('languages', index)} />
               </Card>
